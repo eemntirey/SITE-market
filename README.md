@@ -2,7 +2,7 @@
 
 Application web de gestion commerciale multi-tenant avec marketplace publique, abonnements par entreprise et rôle Super Admin privé.
 
-## 🚀 Stack technique
+## Stack technique
 
 - **Backend** : Flask + Flask-RESTx + Flask-JWT-Extended + SQLAlchemy (SQLite dev / PostgreSQL prod)
 - **Frontend Web** : React 18 + Axios + React Router + React Hook Form + Framer Motion + React Toastify
@@ -10,7 +10,7 @@ Application web de gestion commerciale multi-tenant avec marketplace publique, a
 - **IA** : Python pur (numpy, pandas, régression linéaire, z-score)
 - **Multi-tenancy** : isolation par `tenant_id` avec abonnements actifs/inactifs
 
-## 📁 Structure du projet
+##  Structure du projet
 
 ```
 ERP_PRO/
@@ -56,7 +56,7 @@ ERP_PRO/
 └── README.md
 ```
 
-## 🔐 Rôles et accès
+## Rôles et accès
 
 | Rôle | Accès |
 |------|-------|
@@ -67,7 +67,7 @@ ERP_PRO/
 
 > L'interface Super Admin est privée : seul le propriétaire du site (compte `SUPER_ADMIN`) y a accès.
 
-## 💳 Abonnements
+##  Abonnements
 
 - Chaque entreprise (tenant) doit posséder un abonnement actif pour publier des produits et accéder aux modules opérationnels.
 - L'utilisateur simple peut consulter le catalogue public et passer commande sans abonnement.
@@ -82,7 +82,7 @@ ERP_PRO/
 - Suivi de commande par référence avec notifications.
 - QR code et code-barre pour scan automatique du paiement.
 
-## 🖥️ Application Desktop (Electron)
+##  Application Desktop (Electron)
 
 - Application desktop native basée sur Electron 38.
 - Partage du code React avec le frontend web.
@@ -90,7 +90,7 @@ ERP_PRO/
 - Virtualisation des listes longues avec @tanstack/react-virtual.
 - Packaging Windows (NSIS), macOS (DMG), Linux (AppImage).
 
-## 📊 Fonctionnalités principales
+##  Fonctionnalités principales
 
 ### Modules opérationnels
 - **Produits** : CRUD, prix multiples, codes-barres, QR codes, stock, catégories, marques
@@ -119,7 +119,7 @@ ERP_PRO/
 - Auto-seeding de données de test au premier démarrage
 - Import/Export Excel, génération PDF, QR codes, codes-barres
 
-## 🔧 Installation
+##  Installation
 
 ### Backend
 
@@ -158,14 +158,14 @@ Packaging :
 npm run dist
 ```
 
-## 🧪 Tests
+##  Tests
 
 ```bash
 cd web/backend
 pytest
 ```
 
-## 📝 Documentation
+##  Documentation
 
 - `Analyse_Fonctionnalite.md` : analyse détaillée des modules, bugs et corrections
 - `Plan_Desktop.md` : plan d'évolution de l'expérience desktop
@@ -176,7 +176,7 @@ pytest
 - `docs/technical/` : documentation technique
 - `docs/api/` : documentation API
 
-## 📌 Notes
+##  Notes
 
 - Les mots de passe sont hashés avec bcrypt.
 - Les tokens JWT expirent (configurable via `.env`).
