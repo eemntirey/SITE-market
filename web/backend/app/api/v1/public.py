@@ -2,7 +2,6 @@ from flask import request, current_app, g
 from flask_restx import Namespace, Resource
 from app.models.produit import Produit
 from app.models.tenant import Tenant
-from app.models.abonnement import Abonnement, StatutAbonnement
 from app.models.commande_client import CommandeClient
 from app.services.commande_service import CommandeService
 from app.services.commande_papi_service import (
@@ -98,30 +97,12 @@ def _scope_query_to_tenant(query):
 
 
 def _get_active_tenant_ids():
-    """Liste des tenants exposés sur la vitrine commune.
-    Un tenant apparaît dans la vitrine publique si et seulement si :
-    - il a un Abonnement actif non expiré ;
-    - il a configuré son compte marchand Papi ;
-    - il a explicitement activé le toggle vitrine (vitrine_enabled=True).
+    """Liste des tenants exposés sur la vitrine publique.
 
-    Ces trois conditions cumulatives évitent d'exposer un tenant qui n'est
-    pas prêt à recevoir des paiements en ligne pour ses commandes.
+    ACCÈS LIBRE : tous les tenants actifs sont exposés, sans condition
+    d'abonnement ni de compte marchand Papi.
     """
-    now = datetime.utcnow()
-    eligible_ids = {
-        row[0] for row in db.session.query(Abonnement.tenant_id)
-        .filter(
-            Abonnement.statut == StatutAbonnement.ACTIF,
-            Abonnement.date_fin > now,
-            Abonnement.is_active == True,
-        )
-        .distinct()
-        .all()
-    }
-    if not eligible_ids:
-        return set()
-
-    tenants = Tenant.query.filter(Tenant.id.in_(eligible_ids)).all()
+    tenants = Tenant.query.filter_by(is_active=True).all()
     return {t.id for t in tenants if t.is_vitrine_active()}
 
 

@@ -38,7 +38,7 @@ const formatNotifTime = (value, t) => {
 };
 
 const DashboardRail = ({ user, onLogout, isSuperAdmin, isEditingName, onStartEditName, onSaveName, nameForm, onUpdateNameField, darkMode, onToggleDarkMode, counters, notifications, unreadCount, onMarkAsRead, onMarkAllAsRead, onOpenPalette }) => {
-  const { hasPermission, hasAnyPermission, hasRole, getAllowedModules, subscriptionActive } = useAuth();
+  const { hasPermission, hasAnyPermission, hasRole, getAllowedModules } = useAuth();
   const navigate = useNavigate();
   const { t, tNav, tGroup, language, toggleLanguage } = useTranslation();
   const { refresh: refreshNotifications } = useNotifications();
@@ -358,11 +358,6 @@ const DashboardRail = ({ user, onLogout, isSuperAdmin, isEditingName, onStartEdi
               ) : (
                 <Link to="/profile" className="dashboard-rail__mobile-menu-item" role="menuitem" onClick={() => setMobileProfileOpen(false)}>
                   <i className="ti ti-user" aria-hidden="true" /> {t('common.profile')}
-                </Link>
-              )}
-              {subscriptionActive !== false && (
-                <Link to="/subscription" className="dashboard-rail__mobile-menu-item" role="menuitem" onClick={() => setMobileProfileOpen(false)}>
-                  <i className="ti ti-credit-card" aria-hidden="true" /> {t('common.subscription')}
                 </Link>
               )}
               <Link to="/payment-settings" className="dashboard-rail__mobile-menu-item" role="menuitem" onClick={() => setMobileProfileOpen(false)}>

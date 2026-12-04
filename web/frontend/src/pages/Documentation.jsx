@@ -61,10 +61,9 @@ const Documentation = () => {
         </p>
         <p>
           L'accès aux modules dépend de votre <strong>rôle</strong> (utilisateur, commercial,
-          stock, comptable, RH, manager, administrateur, super-administrateur) et de votre{' '}
-          <strong>plan d'abonnement</strong> (Gratuit, Pro, Entreprise). Chaque module n'est
-          visible que si votre rôle possède les permissions correspondantes et que votre plan
-          inclut ce module.
+          stock, comptable, RH, manager, administrateur, super-administrateur) et des permissions
+          qui lui sont accordées. Les abonnements ne limitent plus les modules ni le nombre
+          d'enregistrements.
         </p>
         <p>Au lancement, vous atterrissez sur le <strong>Tableau de bord</strong>, votre vue d'ensemble quotidienne.</p>
       </Discovery>
@@ -79,7 +78,7 @@ const Documentation = () => {
         <h4>La barre latérale</h4>
         <ul>
           <li>Le menu est organisé en <strong>groupes</strong> : <em>Piloter</em> (tableau de bord, produits, clients, ventes, factures, paiements), <em>Opérations</em> (stock, fournisseurs, achats, livraisons), <em>Gestion</em> (RH, comptabilité, documents, IA) et <em>Admin</em> (utilisateurs, rôles, permissions).</li>
-          <li>Un module n'apparaît que s'il est autorisé par votre rôle et votre plan.</li>
+          <li>Les modules ne sont pas limités par un plan d'abonnement.</li>
           <li>Cliquez sur l'<strong>étoile</strong> d'un menu pour l'ajouter à vos <strong>favoris</strong> (affichés en tête de menu).</li>
           <li>Le bouton flèches réduit/élargit la barre latérale.</li>
           <li>Utilisez la <strong>recherche (⌘K / Ctrl+K)</strong> pour trouver rapidement un module.</li>
@@ -325,7 +324,7 @@ const Documentation = () => {
         <ul>
           <li><strong>+ Nouvel employé</strong> : nom, prénom, identifiant, email, mot de passe (un <strong>mot de passe temporaire</strong> est affiché à la création), téléphone, rôle (utilisateur, manager, commercial, stock, comptable, RH), statut, ou rôle personnalisé.</li>
           <li><strong>Statuts</strong> : actif / inactif.</li>
-          <li>La <strong>limite du plan</strong> (nombre max d'employés) est respectée automatiquement : le bouton d'enregistrement est bloqué quand elle est atteinte.</li>
+          <li>Le nombre d'employés n'est pas limité par un abonnement.</li>
           <li>Recherche et filtre par rôle ; modifications et suppression avec confirmation.</li>
         </ul>
       </Discovery>
@@ -382,7 +381,7 @@ const Documentation = () => {
         <ul>
           <li>Parcourez ce manuel par sections via le <a href="#sommaire">sommaire</a>.</li>
           <li>Chaque module de l'application s'ouvre depuis la barre latérale ; en cas de doute sur un champ, lisez la section correspondante ci-dessus.</li>
-          <li>Pour les questions liées à votre compte ou à votre abonnement, rendez-vous dans <a href="/subscription">Abonnement</a>.</li>
+          <li>Pour les questions liées à votre compte, contactez l'administrateur de votre entreprise.</li>
           <li>Pour les besoins techniques supplémentaires, contactez votre administrateur ou le support de la plateforme.</li>
         </ul>
       </Discovery>

@@ -1,6 +1,6 @@
 // src/pages/Users.jsx
 import React, { useState, useEffect } from 'react';
-import { userService, roleService, subscriptionService } from '../services/api';
+import { userService, roleService } from '../services/api';
 import { toast } from 'react-toastify';
 import TempPasswordCard from '@shared/components/TempPasswordCard';
 import './Pages.css';
@@ -14,9 +14,6 @@ const ROLE_LABELS = {
   rh: 'RH',
 };
 
-const EMPLOYEE_ROLES = ['user', 'sales', 'stock', 'accountant', 'rh', 'manager'];
-const isEmployeeRole = (role) => EMPLOYEE_ROLES.includes(role);
-
 const Users = () => {
   const [users, setUsers] = useState([]);
   const [roles, setRoles] = useState([]);
@@ -24,7 +21,6 @@ const Users = () => {
   const [error, setError] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [currentUser, setCurrentUser] = useState(null);
-  const [tenantSummary, setTenantSummary] = useState(null);
   const [formData, setFormData] = useState({
     username: '',
     email: '',
@@ -40,12 +36,6 @@ const Users = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [tempCredentials, setTempCredentials] = useState(null);
-
-  const isEmployeeLimitReached = () => {
-    if (!tenantSummary || !isEmployeeRole(formData.role)) return false;
-    if (tenantSummary.max_employees === -1) return false;
-    return (tenantSummary.employees_count ?? 0) >= (tenantSummary.max_employees ?? 0);
-  };
 
   const fetchUsers = async () => {
     try {
@@ -75,19 +65,9 @@ const Users = () => {
     }
   };
 
-  const fetchTenantSummary = async () => {
-    try {
-      const response = await subscriptionService.getMonAbonnement();
-      setTenantSummary(response.data?.tenant || null);
-    } catch (err) {
-      console.error('Error fetching tenant summary:', err);
-    }
-  };
-
   useEffect(() => {
     fetchUsers();
     fetchRoles();
-    fetchTenantSummary();
   }, []);
 
   useEffect(() => {
@@ -154,13 +134,6 @@ const Users = () => {
     try {
       const data = { ...formData };
       if (!data.password) delete data.password;
-      if (EMPLOYEE_ROLES.includes(data.role) && tenantSummary) {
-        const remaining = (tenantSummary.max_employees === -1 ? Infinity : (tenantSummary.max_employees ?? 0)) - (tenantSummary.employees_count ?? 0);
-        if (remaining <= 0) {
-          toast.error('Limite d\'employés atteinte pour votre abonnement actuel.');
-          return;
-        }
-      }
       if (currentUser) {
         const response = await userService.update(currentUser.id, data);
         toast.success('Employé mis à jour');
@@ -303,10 +276,12 @@ const Users = () => {
                     <label>Email</label>
                     <input type="email" name="email" value={formData.email} onChange={handleChange} required />
                   </div>
-                  <div className="form-group">
-                    <label>Mot de passe {currentUser ? '(laisser vide pour ne pas changer)' : ''}</label>
-                    <input type="password" name="password" value={formData.password} onChange={handleChange} required={!currentUser} />
-                  </div>
+                  {!currentUser && (
+                    <div className="form-group">
+                      <label>Mot de passe *</label>
+                      <input type="password" name="password" value={formData.password} onChange={handleChange} required />
+                    </div>
+                  )}
                   <div className="form-group">
                     <label>Téléphone</label>
                     <input type="text" name="telephone" value={formData.telephone} onChange={handleChange} />
@@ -325,11 +300,6 @@ const Users = () => {
                       <option value="accountant">Comptable</option>
                       <option value="rh">RH</option>
                     </select>
-                    {EMPLOYEE_ROLES.includes(formData.role) && tenantSummary && (
-                      <div style={{ marginTop: '6px', fontSize: '12px', color: '#6b7280' }}>
-                        Employés restants : {(tenantSummary.max_employees === -1 ? 'Illimité' : ((tenantSummary.max_employees ?? 0) - (tenantSummary.employees_count ?? 0)))}
-                      </div>
-                    )}
                   </div>
                   <div className="form-group">
                     <label>Statut</label>
@@ -342,7 +312,7 @@ const Users = () => {
               </div>
               <div className="modal-footer">
                 <button type="button" className="btn-secondary" onClick={closeModal}>Annuler</button>
-                <button type="submit" className="btn-primary" disabled={isEmployeeLimitReached()}>Enregistrer</button>
+                <button type="submit" className="btn-primary">Enregistrer</button>
               </div>
             </form>
           </div>

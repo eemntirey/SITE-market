@@ -1,6 +1,7 @@
 from functools import wraps
 from flask_jwt_extended import get_jwt_identity, jwt_required
-from app.models.utilisateur import Utilisateur, Role
+from app import db
+from app.models.utilisateur import Utilisateur
 from app.security.roles import has_permission as _has_permission_single
 
 
@@ -31,6 +32,7 @@ def permission_required(*permissions):
         @jwt_required()
         def decorated_function(*args, **kwargs):
             user_id = get_jwt_identity()
+
             # ANY-of : si l'utilisateur a au moins une des permissions -> ok.
             granted = False
             for perm in perms_list:
@@ -59,6 +61,7 @@ def permission_required_all(*permissions):
         @jwt_required()
         def decorated_function(*args, **kwargs):
             user_id = get_jwt_identity()
+
             missing = [p for p in perms_list if not _user_has_permission(user_id, p)]
             if missing:
                 return {

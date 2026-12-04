@@ -14,14 +14,12 @@ const NEW = {
   refresh: 'erp.auth.refresh_token',
   user: 'erp.auth.user',
   tenant: 'erp.auth.tenant',
-  subscription: 'erp.auth.subscription',
 };
 const LEGACY = {
   access: 'access_token',
   refresh: 'refresh_token',
   user: 'user',
   tenant: 'tenant',
-  subscription: 'subscription',
 };
 
 export const tokenStore = {
@@ -39,7 +37,7 @@ export const tokenStore = {
     }
   },
 
-  setSession: ({ access_token, refresh_token, user, tenant, subscription }) => {
+  setSession: ({ access_token, refresh_token, user, tenant }) => {
     tokenStore.setTokens({ access_token, refresh_token });
     if (user) {
       const u = JSON.stringify(user);
@@ -51,31 +49,10 @@ export const tokenStore = {
       setString(NEW.tenant, t);
       setString(LEGACY.tenant, t);
     }
-    if (subscription !== undefined) {
-      if (subscription) {
-        setString(NEW.subscription, JSON.stringify(subscription));
-        setString(LEGACY.subscription, JSON.stringify(subscription));
-      } else {
-        removeKey(NEW.subscription);
-        removeKey(LEGACY.subscription);
-      }
-    }
   },
 
   getUser: () => readJSON(NEW.user) || readJSON(LEGACY.user),
   getTenant: () => readJSON(NEW.tenant) || readJSON(LEGACY.tenant),
-  getSubscription: () => readJSON(NEW.subscription) || readJSON(LEGACY.subscription),
-
-  setSubscription: (sub) => {
-    const v = sub ? JSON.stringify(sub) : null;
-    if (v) {
-      setString(NEW.subscription, v);
-      setString(LEGACY.subscription, v);
-    } else {
-      removeKey(NEW.subscription);
-      removeKey(LEGACY.subscription);
-    }
-  },
 
   clear: () => {
     Object.values(NEW).forEach(removeKey);

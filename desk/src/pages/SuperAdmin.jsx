@@ -230,18 +230,6 @@ const SuperAdmin = () => {
         >
           Tenants
         </button>
-        <button 
-          className={`superadmin-tab ${activeTab === 'subscriptions' ? 'superadmin-tab--active' : ''}`}
-          onClick={() => setActiveTab('subscriptions')}
-        >
-          Abonnements
-        </button>
-        <button 
-          className={`superadmin-tab ${activeTab === 'historique' ? 'superadmin-tab--active' : ''}`}
-          onClick={() => setActiveTab('historique')}
-        >
-          Historique par entreprise
-        </button>
       </div>
 
       {activeTab === 'tenants' && (

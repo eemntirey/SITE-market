@@ -11,7 +11,6 @@ from functools import wraps
 from sqlalchemy import or_
 from app.models.utilisateur import Utilisateur, StatutUtilisateur, StatutAdmin, Role
 from app.models.tenant import Tenant, StatutTenant
-from app.models.abonnement import Abonnement, StatutAbonnement
 from app.models.admin_device import AdminDevice, StatutDevice
 from app import db
 import bcrypt
@@ -154,23 +153,6 @@ def _check_admin_device(user, device_id=None, tenant=None):
     return True, None
 
 
-def _check_subscription_for_admin(tenant):
-    if not tenant:
-        return False, "Aucun tenant associe"
-    now = datetime.utcnow()
-    abonnement_actif = Abonnement.query.filter(
-        Abonnement.tenant_id == tenant.id,
-        Abonnement.statut == StatutAbonnement.ACTIF,
-        Abonnement.date_fin > now,
-        Abonnement.is_active == True
-    ).first()
-    if not abonnement_actif:
-        if tenant.statut.value == "en_essai":
-            return True, None
-        return False, "Abonnement requis"
-    return True, None
-
-
 # ============================================================
 # CREATION DE TOKEN AVEC VERSION MDP
 # ============================================================
@@ -262,9 +244,6 @@ def authenticate_user(identifier, password, tenant_slug=None, device_id=None):
     if tenant and user.role not in [Role.SUPER_ADMIN, Role.USER, Role.ACCOUNTANT]:
         if not tenant.is_active or tenant.statut in (StatutTenant.INACTIF, StatutTenant.BLOQUE):
             return None, "Tenant suspendu ou inactif"
-        allowed, error_msg = _check_subscription_for_admin(tenant)
-        if not allowed:
-            return None, error_msg
 
     g.current_tenant = tenant
     g.current_user = user

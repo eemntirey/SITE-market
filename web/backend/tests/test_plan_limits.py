@@ -77,7 +77,7 @@ def _login(client, username, password, tenant_slug=None):
 
 
 class TestAdminLimits:
-    def test_cannot_create_more_admins_than_limit(self, app):
+    def test_can_create_admins_beyond_plan_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_admins=1)
         client = app.test_client()
         headers = _login(client, 'admin', 'Admin123!', 'tenant-test')
@@ -85,8 +85,7 @@ class TestAdminLimits:
         r = client.post('/api/v1/users', headers=headers,
                         json={'username': 'admin2', 'email': 'admin2@test.mg',
                               'password': 'Pass123!', 'role': 'admin', 'statut': 'actif'})
-        assert r.status_code == 403, r.get_json()
-        assert 'administrateurs' in r.get_json()['message']
+        assert r.status_code == 201, r.get_json()
 
     def test_can_create_admin_under_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_admins=2)
@@ -120,7 +119,7 @@ class TestAdminLimits:
 
 
 class TestEmployeeLimits:
-    def test_cannot_create_more_employees_than_limit(self, app):
+    def test_can_create_employees_beyond_plan_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_employees=2)
         client = app.test_client()
         headers = _login(client, 'admin', 'Admin123!', 'tenant-test')
@@ -130,8 +129,7 @@ class TestEmployeeLimits:
 
         r = client.post('/api/v1/employes', headers=headers,
                         json={'matricule': 'EMP003', 'nom': 'E', 'prenom': 'F'})
-        assert r.status_code == 403, r.get_json()
-        assert 'employÃƒÂ©s' in r.get_json()['message']
+        assert r.status_code == 201, r.get_json()
 
     def test_can_create_employee_under_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_employees=3)
@@ -144,7 +142,7 @@ class TestEmployeeLimits:
 
 
 class TestInternLimits:
-    def test_cannot_create_more_interns_than_limit(self, app):
+    def test_can_create_interns_beyond_plan_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_interns=1)
         client = app.test_client()
         headers = _login(client, 'admin', 'Admin123!', 'tenant-test')
@@ -153,8 +151,7 @@ class TestInternLimits:
 
         r = client.post('/api/v1/stagiaires', headers=headers,
                         json={'matricule': 'STG002', 'nom': 'C', 'prenom': 'D'})
-        assert r.status_code == 403, r.get_json()
-        assert 'stagiaires' in r.get_json()['message']
+        assert r.status_code == 201, r.get_json()
 
     def test_can_create_intern_under_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_interns=2)
@@ -167,14 +164,13 @@ class TestInternLimits:
 
 
 class TestModuleRestrictions:
-    def test_employee_routes_blocked_without_module(self, app):
+    def test_employee_routes_available_without_module_in_plan(self, app):
         tenant, admin = _make_tenant_with_abonnement(modules='produits,clients')
         client = app.test_client()
         headers = _login(client, 'admin', 'Admin123!', 'tenant-test')
 
         r = client.get('/api/v1/employes', headers=headers)
-        assert r.status_code == 403, r.get_json()
-        assert 'rh' in r.get_json()['message']
+        assert r.status_code == 200, r.get_json()
 
     def test_employee_routes_allowed_with_module(self, app):
         tenant, admin = _make_tenant_with_abonnement(modules='produits,clients,rh')
@@ -203,6 +199,28 @@ class TestModuleRestrictions:
 
 
 class TestMultiTenantIsolation:
+    def test_regular_tenant_user_can_access_business_modules(self, app):
+        tenant, _ = _make_tenant_with_abonnement()
+        user = Utilisateur(
+            username='employee',
+            email='employee@test.mg',
+            password_hash=hash_password('Employee123!'),
+            role=Role.USER,
+            statut=StatutUtilisateur.ACTIF,
+            tenant_id=tenant.id,
+        )
+        db.session.add(user)
+        db.session.commit()
+
+        client = app.test_client()
+        headers = _login(client, 'employee', 'Employee123!', 'tenant-test')
+
+        products_response = client.get('/api/v1/produits', headers=headers)
+        assert products_response.status_code == 200, products_response.get_json()
+
+        permissions_response = client.get('/api/v1/permissions', headers=headers)
+        assert permissions_response.status_code == 403, permissions_response.get_json()
+
     def test_employee_created_by_tenant_a_not_visible_by_tenant_b(self, app):
         tenant_a = Tenant(nom='Tenant A', slug='tenant-a', statut=StatutTenant.ACTIF, plan='pro')
         tenant_b = Tenant(nom='Tenant B', slug='tenant-b', statut=StatutTenant.ACTIF, plan='pro')
@@ -230,19 +248,20 @@ class TestMultiTenantIsolation:
         db.session.add_all([admin_a, admin_b])
         db.session.commit()
 
-        client = app.test_client()
-        headers_a = _login(client, 'admin_a', 'Admin123!', 'tenant-a')
-        headers_b = _login(client, 'admin_b', 'Admin123!', 'tenant-b')
+        client_a = app.test_client()
+        client_b = app.test_client()
+        headers_a = _login(client_a, 'admin_a', 'Admin123!', 'tenant-a')
+        headers_b = _login(client_b, 'admin_b', 'Admin123!', 'tenant-b')
 
-        r = client.post('/api/v1/employes', headers=headers_a,
+        r = client_a.post('/api/v1/employes', headers=headers_a,
                         json={'matricule': 'EMP001', 'nom': 'A', 'prenom': 'B'})
         assert r.status_code == 201, r.get_json()
 
-        r_a = client.get('/api/v1/employes', headers=headers_a)
+        r_a = client_a.get('/api/v1/employes', headers=headers_a)
         assert r_a.status_code == 200
         assert len(r_a.get_json()['employes']) == 1
 
-        r_b = client.get('/api/v1/employes', headers=headers_b)
+        r_b = client_b.get('/api/v1/employes', headers=headers_b)
         assert r_b.status_code == 200
         assert len(r_b.get_json()['employes']) == 0
 
@@ -279,7 +298,7 @@ class TestMultiTenantIsolation:
 
 
 class TestEmployeeUserLimits:
-    def test_cannot_create_more_employee_users_than_limit(self, app):
+    def test_can_create_more_employee_users_than_plan_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_employees=2)
         client = app.test_client()
         headers = _login(client, 'admin', 'Admin123!', 'tenant-test')
@@ -297,13 +316,9 @@ class TestEmployeeUserLimits:
         r = client.post('/api/v1/users', headers=headers,
                         json={'username': 'emp3', 'email': 'emp3@test.mg',
                               'password': 'Pass123!', 'role': 'user'})
-        assert r.status_code == 403, r.get_json()
-        assert 'employÃƒÂ©s' in r.get_json()['message']
+        assert r.status_code == 201, r.get_json()
 
-    def test_admin_can_still_list_users_when_employee_limit_reached(self, app):
-        """La limite d'employes bloque la creation mais pas la consultation
-        de la liste des utilisateurs (Ã‚Â§34 : la limite s'affiche, la liste
-        reste accessible)."""
+    def test_admin_can_list_users_after_exceeding_plan_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_employees=2)
         client = app.test_client()
         headers = _login(client, 'admin', 'Admin123!', 'tenant-test')
@@ -318,12 +333,11 @@ class TestEmployeeUserLimits:
                               'password': 'Pass123!', 'role': 'user'})
         assert r.status_code == 201, r.get_json()
 
-        # Limite atteinte : creation refusee
+        # Les limites de plan ne bloquent pas la création.
         r = client.post('/api/v1/users', headers=headers,
                         json={'username': 'emp3', 'email': 'emp3@test.mg',
                               'password': 'Pass123!', 'role': 'user'})
-        assert r.status_code == 403, r.get_json()
-        assert 'employÃƒÂ©s' in r.get_json()['message']
+        assert r.status_code == 201, r.get_json()
 
         # Mais la liste des utilisateurs reste consultable
         r = client.get('/api/v1/users', headers=headers)
@@ -357,7 +371,7 @@ class TestEmployeeUserLimits:
                               'password': 'Pass123!', 'role': 'admin'})
         assert r.status_code == 201, r.get_json()
 
-    def test_cannot_change_user_to_employee_when_limit_reached(self, app):
+    def test_can_create_employee_users_beyond_plan_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_employees=1)
         client = app.test_client()
         headers = _login(client, 'admin', 'Admin123!', 'tenant-test')
@@ -370,7 +384,8 @@ class TestEmployeeUserLimits:
         r = client.post('/api/v1/users', headers=headers,
                         json={'username': 'emp2', 'email': 'emp2@test.mg',
                               'password': 'Pass123!', 'role': 'user'})
-        assert r.status_code == 403, r.get_json()
+        assert r.status_code == 201, r.get_json()
+
 
     def test_super_admin_bypasses_employee_limit(self, app):
         tenant, admin = _make_tenant_with_abonnement(max_employees=1)
@@ -393,19 +408,41 @@ class TestEmployeeUserLimits:
         assert r.status_code == 201, r.get_json()
 
 
-class TestAlignmentDateFin:
-    """P0 guardes tenant : abonnement ACTIF mais EXPIRE != abonnement actif.
-
-    `tenant_required` (portail abonnement) exigeait deja date_fin > now ;
-    `plan_limits` l'ignorait (un abonnement expire continuait de figer les
-    limites du plan). Unifie : expiration => repli sur la configuration du
-    plan du tenant (plus de limites figees pour un abonnement expire).
-    """
-
-    def test_abonnement_expire_plus_de_limites_figees(self, app):
-        from app.security.plan_limits import (
-            _get_active_abonnement, _get_limits, _get_modules,
+class TestNoSubscriptionRequired:
+    def test_admin_can_login_and_use_modules_without_subscription(self, app):
+        tenant = Tenant(
+            nom='Tenant Sans Abonnement',
+            slug='tenant-sans-abonnement',
+            statut=StatutTenant.ACTIF,
+            plan='gratuit',
         )
+        db.session.add(tenant)
+        db.session.flush()
+        admin = Utilisateur(
+            username='admin-sans-abo',
+            email='admin-sans-abo@test.mg',
+            password_hash=hash_password('Admin123!'),
+            role=Role.ADMIN,
+            statut=StatutUtilisateur.ACTIF,
+            tenant_id=tenant.id,
+        )
+        db.session.add(admin)
+        db.session.commit()
+
+        client = app.test_client()
+        headers = _login(
+            client, 'admin-sans-abo', 'Admin123!', 'tenant-sans-abonnement'
+        )
+        response = client.get('/api/v1/employes', headers=headers)
+        assert response.status_code == 200, response.get_json()
+
+
+class TestFreeAccessLimits:
+
+    def test_expired_subscription_has_unlimited_access(self, app):
+        from app.security.plan_limits import _get_tenant_context
+        from app.security.plans import AVAILABLE_MODULES
+
         tenant, admin = _make_tenant_with_abonnement(
             plan='pro', max_employees=3, modules='rh,stocks,produits'
         )
@@ -413,19 +450,15 @@ class TestAlignmentDateFin:
         abo.date_fin = datetime.utcnow() - timedelta(days=1)
         db.session.commit()
 
-        assert _get_active_abonnement(tenant) is None
-        limits = _get_limits(tenant)
-        assert limits['max_employees'] == 6  # repli plan 'pro' au lieu des 3 figes
-        modules = _get_modules(tenant)
-        assert 'achats' in modules  # module hors abonnement (repli plan pro)
+        _, limits, modules = _get_tenant_context(tenant)
+        assert limits['max_employees'] == -1
+        assert set(modules) == set(AVAILABLE_MODULES)
 
-    def test_abonnement_actif_conserve_ses_limites(self, app):
-        from app.security.plan_limits import (
-            _get_active_abonnement, _get_limits,
-        )
+    def test_active_subscription_does_not_apply_stored_limits(self, app):
+        from app.security.plan_limits import _get_tenant_context
+
         tenant, admin = _make_tenant_with_abonnement(
             plan='pro', max_employees=3
         )
-        assert _get_active_abonnement(tenant) is not None
-        limits = _get_limits(tenant)
-        assert limits['max_employees'] == 3
+        _, limits, _ = _get_tenant_context(tenant)
+        assert limits['max_employees'] == -1

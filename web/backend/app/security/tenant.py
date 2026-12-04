@@ -1,4 +1,5 @@
 from functools import wraps
+from datetime import datetime
 from flask import request, g
 from app.models.tenant import Tenant, StatutTenant
 from app.models.utilisateur import Utilisateur, Role, StatutUtilisateur, StatutAdmin
@@ -145,25 +146,18 @@ def tenant_required(fn):
         if utilisateur.tenant_id != tenant_id:
             return {'message': 'Acces refuse a ce tenant'}, 403
 
-        # Contexte abonnement/limites/modules resolu UNE fois par requete,
-        # consomme par check_plan_limits / require_module / utilisateurs :
-        # un seul endroit a lire, plus de double resolution tenant.
-        from app.security.plan_limits import resolve_tenant_context
-        abonnement_actif, current_limits, current_modules = resolve_tenant_context(tenant)
-
-        if utilisateur.role not in [Role.SUPER_ADMIN, Role.USER, Role.ACCOUNTANT]:
-            if abonnement_actif is None:
-                if tenant.statut != StatutTenant.EN_ESSAI:
-                    return {'message': 'Abonnement requis'}, 403
+        # ACCÈS LIBRE : pas de limite d'abonnement, tous les modules accessibles
+        from app.security.plans import AVAILABLE_MODULES, LIMIT_KEYS
+        abonnement_actif = None
+        current_limits = {key: -1 for key in LIMIT_KEYS}
+        current_modules = list(AVAILABLE_MODULES)
 
         if utilisateur.role == Role.ADMIN:
             if utilisateur.admin_statut is not None and utilisateur.admin_statut != StatutAdmin.ACTIVE:
                 return {'message': 'Administrateur suspendu ou revoque'}, 403
 
             has_any_device = AdminDevice.query.filter_by(user_id=utilisateur.id).first() is not None
-            if not has_any_device:
-                pass
-            else:
+            if has_any_device:
                 if not utilisateur.device_id:
                     return {'message': 'Appareil non enregistre'}, 403
                 device = AdminDevice.query.filter_by(
@@ -173,9 +167,6 @@ def tenant_required(fn):
                 ).first()
                 if not device:
                     return {'message': 'Appareil non autorise'}, 403
-                # Mise a jour last_seen sans commit immediat : le commit
-                # sera declenche par la transaction en cours, ce qui
-                # elimine une requete par appel authentifie.
                 device.last_seen = datetime.utcnow()
 
         g.current_tenant = tenant

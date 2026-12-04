@@ -227,9 +227,6 @@ const DesktopSidebar = ({
                 <i className="ti ti-user" aria-hidden="true" /> {t('common.profile')}
               </Link>
             )}
-<Link to="/subscription" className="desktop-sidebar__menu-item" role="menuitem" onClick={() => setProfileOpen(false)}>
-                <i className="ti ti-credit-card" aria-hidden="true" /> {t('common.subscription')}
-              </Link>
               <Link to="/payment-settings" className="desktop-sidebar__menu-item" role="menuitem" onClick={() => setProfileOpen(false)}>
                 <i className="ti ti-settings-cog" aria-hidden="true" /> {t('common.paymentSettings')}
               </Link>

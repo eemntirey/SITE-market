@@ -1,5 +1,5 @@
 ﻿// src/App.js
-import React, { Suspense, useState, useEffect } from 'react';
+import React, { Suspense } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -42,7 +42,6 @@ const HR = React.lazy(() => import('./pages/HR'));
 const Accounting = React.lazy(() => import('./pages/Accounting'));
 const Documents = React.lazy(() => import('./pages/Documents'));
 const AI = React.lazy(() => import('./pages/AI'));
-const Subscription = React.lazy(() => import('./pages/Subscription'));
 const SuperAdmin = React.lazy(() => import('./pages/SuperAdmin'));
 const SuperAdminProfile = React.lazy(() => import('./pages/SuperAdminProfile'));
 const Roles = React.lazy(() => import('./pages/Roles'));
@@ -88,7 +87,6 @@ const ProtectedRoute = ({ children }) => {
     loading,
     user,
     mustChangePassword,
-    subscription,
     getAllowedModules,
     hasAnyPermission,
     hasPermission,
@@ -121,7 +119,7 @@ const ProtectedRoute = ({ children }) => {
 
   // Les utilisateurs simples accèdent à la boutique connectée, pas aux modules ERP.
   // Ils sont redirigés vers leurs commandes au lieu d'une page d'accueil.
-  if (role === 'user') {
+  if (role === 'user' && !user?.tenant_id && !user?.tenant?.id) {
     if (isStorefront) {
       return children;
     }
@@ -130,14 +128,6 @@ const ProtectedRoute = ({ children }) => {
 
   if (role === 'super_admin') {
     return children;
-  }
-
-  const isSubscriptionPage = location.pathname === '/subscription';
-  const hasActiveSubscription = subscription &&
-    (subscription.statut === 'actif' || subscription.statut === 'ACTIF' || subscription.statut === 'ACTIVE');
-
-  if (!isSubscriptionPage && !hasActiveSubscription) {
-    return <Navigate to="/subscription" replace />;
   }
 
   // Garde de permission explicite : acces direct par URL (cas 7 RBAC).
@@ -179,8 +169,6 @@ const App = () => {
   // Gestion centralisÃ©e du thÃ¨me : synchronise la classe `.dark` sur <html>,
   // persiste dans localStorage et met Ã  jour le meta theme-color.
   const [darkMode, toggleDarkMode] = useTheme();
-  const [planLimitModal, setPlanLimitModal] = useState({ open: false, message: '' });
-
   const handleLogout = async () => {
     try {
       await logout();
@@ -189,14 +177,6 @@ const App = () => {
     }
     window.location.hash = '/login';
   };
-
-  useEffect(() => {
-    const handler = (e) => {
-      setPlanLimitModal({ open: true, message: e.detail?.message || 'Limite du plan atteinte' });
-    };
-    window.addEventListener('plan-limit-reached', handler);
-    return () => window.removeEventListener('plan-limit-reached', handler);
-  }, []);
 
   return (
     <ErrorBoundary>
@@ -244,12 +224,12 @@ const App = () => {
                 <Route path="accounting" element={<PageSuspense><Accounting /></PageSuspense>} />
                 <Route path="documents" element={<PageSuspense><Documents /></PageSuspense>} />
                 <Route path="ai" element={<PageSuspense><AI /></PageSuspense>} />
-                <Route path="subscription" element={<PageSuspense><Subscription /></PageSuspense>} />
+                <Route path="subscription" element={<Navigate to="/dashboard" replace />} />
                 <Route path="super-admin" element={<PageSuspense><SuperAdmin /></PageSuspense>} />
                 <Route path="super-admin/profile" element={<PageSuspense><SuperAdminProfile /></PageSuspense>} />
-                <Route path="roles" element={<RequireRole role={['SUPER_ADMIN', 'ADMIN']}><PageSuspense><Roles /></PageSuspense></RequireRole>} />
+                <Route path="roles" element={<PageSuspense><Roles /></PageSuspense>} />
                 <Route path="permissions" element={<RequireRole role={['SUPER_ADMIN', 'ADMIN']}><PageSuspense><Permissions /></PageSuspense></RequireRole>} />
-                <Route path="users" element={<RequireRole role={['SUPER_ADMIN', 'ADMIN']}><PageSuspense><Users /></PageSuspense></RequireRole>} />
+                <Route path="users" element={<PageSuspense><Users /></PageSuspense>} />
 
                 {/* Boutique connectÃ©e (utilisateurs simples + autres rÃ´les) */}
                 <Route path="cart" element={<PageSuspense><Cart /></PageSuspense>} />
@@ -274,35 +254,6 @@ const App = () => {
               theme={darkMode ? "dark" : "light"}
             />
 
-            {planLimitModal.open && (
-              <div className="modal-overlay" onClick={() => setPlanLimitModal({ open: false, message: '' })}>
-                <div className="modal" onClick={(e) => e.stopPropagation()}>
-                  <div className="modal-header">
-                    <h2>Limite du plan atteinte</h2>
-                    <button onClick={() => setPlanLimitModal({ open: false, message: '' })} className="btn-close">Ã—</button>
-                  </div>
-                  <div className="modal-body">
-                    <p>{planLimitModal.message}</p>
-                  </div>
-                  <div className="modal-footer">
-                    <button
-                      type="button"
-                      onClick={() => { setPlanLimitModal({ open: false, message: '' }); window.location.hash = '/subscription'; }}
-                      className="btn-primary"
-                    >
-                      Modifier mon abonnement
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => { setPlanLimitModal({ open: false, message: '' }); }}
-                      className="btn-secondary"
-                    >
-                      Fermer
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
           </CartProvider>
         </NotificationProvider>
       </DesktopProvider>

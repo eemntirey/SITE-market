@@ -169,9 +169,10 @@ class TestSecurityMultiTenancy:
 
     def test_cross_tenant_produits_denied(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
-        client = app.test_client()
-        headers_a = _login(client, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
-        headers_b = _login(client, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
+        client_a = app.test_client()
+        client_b = app.test_client()
+        headers_a = _login(client_a, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
+        headers_b = _login(client_b, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
 
         with app.app_context():
             p_a = Produit(nom='Produit A', reference='PA', tenant_id=ta.id, prix_achat_ht=10, prix_vente_ht=15)
@@ -180,20 +181,21 @@ class TestSecurityMultiTenancy:
             db.session.commit()
             pid_b = p_b.id
 
-        r = client.get(f'/api/v1/produits/{pid_b}', headers=headers_a)
+        r = client_a.get(f'/api/v1/produits/{pid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
-        r = client.put(f'/api/v1/produits/{pid_b}', headers=headers_a, json={'nom': 'Hacked'})
+        r = client_a.put(f'/api/v1/produits/{pid_b}', headers=headers_a, json={'nom': 'Hacked'})
         assert r.status_code == 404, r.get_json()
 
-        r = client.delete(f'/api/v1/produits/{pid_b}', headers=headers_a)
+        r = client_a.delete(f'/api/v1/produits/{pid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
     def test_cross_tenant_clients_denied(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
-        client = app.test_client()
-        headers_a = _login(client, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
-        headers_b = _login(client, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
+        client_a = app.test_client()
+        client_b = app.test_client()
+        headers_a = _login(client_a, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
+        headers_b = _login(client_b, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
 
         with app.app_context():
             c_b = Client(code='CLI-B', nom='Client B', tenant_id=tb.id)
@@ -201,20 +203,21 @@ class TestSecurityMultiTenancy:
             db.session.commit()
             cid_b = c_b.id
 
-        r = client.get(f'/api/v1/clients/{cid_b}', headers=headers_a)
+        r = client_a.get(f'/api/v1/clients/{cid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
-        r = client.put(f'/api/v1/clients/{cid_b}', headers=headers_a, json={'nom': 'Hacked'})
+        r = client_a.put(f'/api/v1/clients/{cid_b}', headers=headers_a, json={'nom': 'Hacked'})
         assert r.status_code == 404, r.get_json()
 
-        r = client.delete(f'/api/v1/clients/{cid_b}', headers=headers_a)
+        r = client_a.delete(f'/api/v1/clients/{cid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
     def test_cross_tenant_fournisseurs_denied(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
-        client = app.test_client()
-        headers_a = _login(client, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
-        headers_b = _login(client, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
+        client_a = app.test_client()
+        client_b = app.test_client()
+        headers_a = _login(client_a, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
+        headers_b = _login(client_b, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
 
         with app.app_context():
             f_b = Fournisseur(code='FOU-B', raison_sociale='Fournisseur B', tenant_id=tb.id)
@@ -222,20 +225,21 @@ class TestSecurityMultiTenancy:
             db.session.commit()
             fid_b = f_b.id
 
-        r = client.get(f'/api/v1/fournisseurs/{fid_b}', headers=headers_a)
+        r = client_a.get(f'/api/v1/fournisseurs/{fid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
-        r = client.put(f'/api/v1/fournisseurs/{fid_b}', headers=headers_a, json={'raison_sociale': 'Hacked'})
+        r = client_a.put(f'/api/v1/fournisseurs/{fid_b}', headers=headers_a, json={'raison_sociale': 'Hacked'})
         assert r.status_code == 404, r.get_json()
 
-        r = client.delete(f'/api/v1/fournisseurs/{fid_b}', headers=headers_a)
+        r = client_a.delete(f'/api/v1/fournisseurs/{fid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
     def test_cross_tenant_ventes_denied(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
-        client = app.test_client()
-        headers_a = _login(client, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
-        headers_b = _login(client, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
+        client_a = app.test_client()
+        client_b = app.test_client()
+        headers_a = _login(client_a, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
+        headers_b = _login(client_b, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
 
         with app.app_context():
             c_a = Client(code='CLI-A', nom='Client A', tenant_id=ta.id)
@@ -247,13 +251,13 @@ class TestSecurityMultiTenancy:
             db.session.commit()
             vid_b = v_b.id
 
-        r = client.get(f'/api/v1/ventes/{vid_b}', headers=headers_a)
+        r = client_a.get(f'/api/v1/ventes/{vid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
-        r = client.put(f'/api/v1/ventes/{vid_b}', headers=headers_a, json={'remarque': 'Hacked'})
+        r = client_a.put(f'/api/v1/ventes/{vid_b}', headers=headers_a, json={'remarque': 'Hacked'})
         assert r.status_code == 404, r.get_json()
 
-        r = client.delete(f'/api/v1/ventes/{vid_b}', headers=headers_a)
+        r = client_a.delete(f'/api/v1/ventes/{vid_b}', headers=headers_a)
         assert r.status_code == 404, r.get_json()
 
     def test_cross_tenant_factures_denied(self, app):
@@ -349,7 +353,7 @@ class TestSecurityMultiTenancy:
         assert r.status_code == 404, r.get_json()
 
         r = client.delete(f'/api/v1/comptes/{cid_b}', headers=headers_a)
-        assert r.status_code == 403, r.get_json()
+        assert r.status_code == 404, r.get_json()
 
     def test_cross_tenant_ecritures_denied(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
@@ -373,7 +377,7 @@ class TestSecurityMultiTenancy:
         assert r.status_code == 404, r.get_json()
 
         r = client.delete(f'/api/v1/ecritures/{eid_b}', headers=headers_a)
-        assert r.status_code == 403, r.get_json()
+        assert r.status_code == 404, r.get_json()
 
     def test_cross_tenant_tresorerie_denied(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
@@ -393,7 +397,7 @@ class TestSecurityMultiTenancy:
         assert r.status_code == 404, r.get_json()
 
         r = client.delete(f'/api/v1/tresorerie/{tid_b}', headers=headers_a)
-        assert r.status_code == 403, r.get_json()
+        assert r.status_code == 404, r.get_json()
 
     def test_cross_tenant_commandes_achat_denied(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
@@ -524,9 +528,10 @@ class TestSecurityMultiTenancy:
 
     def test_dashboard_tenant_scoped(self, app):
         ta, tb, admin_a, admin_b, _ = _make_context()
-        client = app.test_client()
-        headers_a = _login(client, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
-        headers_b = _login(client, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
+        client_a = app.test_client()
+        client_b = app.test_client()
+        headers_a = _login(client_a, 'admin_a', 'Admin123!', 'tenant-a', device_id='device-a-123')
+        headers_b = _login(client_b, 'admin_b', 'Admin123!', 'tenant-b', device_id='device-b-456')
 
         with app.app_context():
             c_a = Client(code='CLI-A', nom='Client A', tenant_id=ta.id, est_actif=True)
@@ -534,12 +539,12 @@ class TestSecurityMultiTenancy:
             db.session.add_all([c_a, c_b])
             db.session.commit()
 
-        r_a = client.get('/api/v1/dashboard/', headers=headers_a)
+        r_a = client_a.get('/api/v1/dashboard/', headers=headers_a)
         assert r_a.status_code == 200
         data_a = r_a.get_json()
         assert data_a['stats']['clients_actifs'] == 1
 
-        r_b = client.get('/api/v1/dashboard/', headers=headers_b)
+        r_b = client_b.get('/api/v1/dashboard/', headers=headers_b)
         assert r_b.status_code == 200
         data_b = r_b.get_json()
         assert data_b['stats']['clients_actifs'] == 1

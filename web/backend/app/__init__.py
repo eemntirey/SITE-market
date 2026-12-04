@@ -529,7 +529,6 @@ def create_app():
     from app.api.v1.ai import ns as ai_ns
     from app.api.v1.public import ns_public as public_ns
     from app.api.v1.tenants import ns as tenants_ns
-    from app.api.v1.abonnements import ns as abonnements_ns
     from app.api.v1.livraisons import ns_livreurs as livreurs_ns, ns_vehicules as vehicules_ns, ns_itineraires as itineraires_ns, ns_livraisons as livraisons_ns
     from app.api.v1.rh import ns_employes as employes_ns, ns_presences as presences_ns, ns_conges as conges_ns, ns_salaires as salaires_ns, ns_primes as primes_ns, ns_stagiaires as stagiaires_ns
     from app.api.v1.comptabilite import ns_comptes as comptes_ns, ns_ecritures as ecritures_ns, ns_tresorerie as tresorerie_ns, ns_resultats as resultats_ns
@@ -590,7 +589,6 @@ def create_app():
     except Exception:
         pass
     api.add_namespace(tenants_ns, path='/api/v1/tenants')
-    api.add_namespace(abonnements_ns, path='/api/v1/abonnements')
     api.add_namespace(livreurs_ns, path='/api/v1/livreurs')
     api.add_namespace(vehicules_ns, path='/api/v1/vehicules')
     api.add_namespace(itineraires_ns, path='/api/v1/itineraires')

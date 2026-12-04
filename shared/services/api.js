@@ -439,15 +439,12 @@ export const superAdminTenantService = {
 };
 
 // ======================================================
-// SUPER ADMIN SUBSCRIPTIONS
+// SUPER ADMIN SUBSCRIPTIONS (supprimé — accès libre)
 // ======================================================
 
 export const superAdminSubscriptionService = {
-  getAll: (params) =>
-    api.get('/super-admin/subscriptions', { params }),
-
-  getHistoriqueByTenant: (tenantId, params) =>
-    api.get(`/abonnements/historique/${tenantId}`, { params }),
+  getAll: () => Promise.resolve({ data: [], abonnements: [], pages: 1, total: 0 }),
+  getHistoriqueByTenant: () => Promise.resolve({ data: [], abonnements: [], pages: 1, total: 0 }),
 };
 
 // ======================================================
@@ -881,36 +878,19 @@ export const dashboardService = {
 };
 
 // ======================================================
-// ABONNEMENTS
+// ABONNEMENTS (supprimé — accès libre, plus d'endpoint backend)
 // ======================================================
 
 export const subscriptionService = {
-    getAll: () =>
-        api.get('/abonnements/'),
-
-    getAllForSuperAdmin: () =>
-        api.get('/super-admin/subscriptions'),
-
-    demander: (data) =>
-        api.post('/abonnements/demander', data),
-
-    getMonAbonnement: () =>
-        api.get('/abonnements/mon-abonnement'),
-
-    getMonHistorique: () =>
-        api.get('/abonnements/mon-historique'),
-
-    payer: (id, data) =>
-        api.post(`/abonnements/${id}/payer`, data),
-
-    renouveler: (id, data) =>
-        api.post(`/abonnements/${id}/renouveler`, data || {}),
-
-    getHistoriqueByTenant: (tenantId) =>
-        api.get(`/abonnements/historique/${tenantId}`),
-
-    getHistoriqueByTenantForSuperAdmin: (tenantId) =>
-        api.get(`/super-admin/tenants/${tenantId}/subscription/historique`),
+    getAll: () => Promise.resolve({ data: [] }),
+    getAllForSuperAdmin: () => Promise.resolve({ data: [] }),
+    demander: () => Promise.resolve({ data: null }),
+    getMonAbonnement: () => Promise.resolve({ data: { abonnement: null } }),
+    getMonHistorique: () => Promise.resolve({ data: [] }),
+    payer: () => Promise.resolve({ data: null }),
+    renouveler: () => Promise.resolve({ data: null }),
+    getHistoriqueByTenant: () => Promise.resolve({ data: [] }),
+    getHistoriqueByTenantForSuperAdmin: () => Promise.resolve({ data: [] }),
 };
 
 // ======================================================

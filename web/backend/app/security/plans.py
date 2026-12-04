@@ -264,8 +264,14 @@ def is_unlimited(value):
 
 
 def admin_limit(raw):
-    """Applique la règle absolue MAX_ADMINS_ABSOLUTE."""
-    if raw is None or raw <= 0:
+    """Applique la règle absolue MAX_ADMINS_ABSOLUTE.
+
+    Si raw est -1 (illimité), retourne -1 pour préserver l'illimité.
+    Sinon, borne par MAX_ADMINS_ABSOLUTE.
+    """
+    if raw is None or raw == -1:
+        return -1
+    if raw <= 0:
         return MAX_ADMINS_ABSOLUTE
     return min(raw, MAX_ADMINS_ABSOLUTE)
 

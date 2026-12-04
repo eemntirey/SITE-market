@@ -96,6 +96,8 @@ def has_permission(user_id, permission):
     user = db.session.get(Utilisateur, user_id)
     if not user:
         return False
+    if is_super_admin(user.role):
+        return True
     
     if user.custom_role_id and user.custom_role and user.custom_role.permissions:
         user_permissions = [p.code for p in user.custom_role.permissions]
@@ -116,7 +118,9 @@ def admin_required(f):
     def decorated_function(*args, **kwargs):
         user_id = get_jwt_identity()
         user = db.session.get(Utilisateur, user_id)
-        if not user or not is_super_admin(user.role) and not is_admin(user.role):
+        if not user or not (
+            is_super_admin(user.role) or is_admin(user.role)
+        ):
             return jsonify({'message': 'Acces administrateur requis'}), 403
         return f(*args, **kwargs)
     return decorated_function

@@ -37,7 +37,7 @@ const formatNotifTime = (value) => {
 };
 
 const DashboardRail = ({ user, onLogout, isSuperAdmin, isEditingName, onStartEditName, onSaveName, nameForm, onUpdateNameField, darkMode, onToggleDarkMode, counters, notifications, unreadCount, onMarkAsRead, onMarkAllAsRead }) => {
-  const { hasPermission, hasAnyPermission, hasRole, getAllowedModules, subscriptionActive } = useAuth();
+  const { hasPermission, hasAnyPermission, hasRole, getAllowedModules } = useAuth();
   const navigate = useNavigate();
   const { refresh: refreshNotifications } = useNotifications();
   const [mobileProfileOpen, setMobileProfileOpen] = useState(false);
@@ -317,11 +317,6 @@ const DashboardRail = ({ user, onLogout, isSuperAdmin, isEditingName, onStartEdi
               {isSuperAdmin && (
                 <Link to="/super-admin/profile" className="dashboard-rail__mobile-menu-item" role="menuitem" onClick={() => setMobileProfileOpen(false)}>
                   <i className="ti ti-user" aria-hidden="true" /> Profil
-                </Link>
-              )}
-              {subscriptionActive !== false && (
-                <Link to="/subscription" className="dashboard-rail__mobile-menu-item" role="menuitem" onClick={() => setMobileProfileOpen(false)}>
-                  <i className="ti ti-credit-card" aria-hidden="true" /> Abonnement
                 </Link>
               )}
               <button

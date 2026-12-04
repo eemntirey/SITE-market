@@ -10,46 +10,48 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-5);
-  height: 64px;
-  padding: 0 24px;
-  background-color: rgba(255, 255, 255, 0.8);
+  height: var(--topbar-height);
+  padding: 0 clamp(16px, 2vw, 28px);
+  background-color: var(--color-surface-elevated);
   backdrop-filter: blur(12px) saturate(180%);
   -webkit-backdrop-filter: blur(12px) saturate(180%);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+  border-bottom: 1px solid var(--color-border);
+  box-shadow: var(--shadow-xs);
   transition: all 0.3s ease;
 }
 
 .desktop-layout[data-theme='dark'] .desktop-topbar {
-  background-color: rgba(15, 23, 42, 0.72);
-  border-bottom-color: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  background-color: var(--color-surface-elevated);
+  border-bottom-color: var(--color-border);
+  box-shadow: var(--shadow-sm);
 }
 
 .desktop-topbar button {
-  border-radius: 8px;
-  padding: 8px 12px;
-  background-color: #f9fafb;
-  border: 1px solid rgba(0, 0, 0, 0.05);
-  font-weight: 500;
-  font-size: 13px;
-  transition: background-color 0.2s ease, transform 0.1s ease;
+  border-radius: var(--radius-md);
+  padding: 8px 10px;
+  background-color: transparent;
+  border: 1px solid transparent;
+  color: var(--color-text-secondary);
+  font-weight: var(--weight-medium);
+  font-size: var(--text-body-sm);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast), transform var(--transition-fast);
   cursor: pointer;
 }
 
 .desktop-topbar button:hover {
-  background-color: #f3f4f6;
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
+  color: var(--color-text);
   transform: translateY(-1px);
 }
 
 .desktop-layout[data-theme='dark'] .desktop-topbar button {
-  background-color: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.08);
   color: var(--color-text);
 }
 
 .desktop-layout[data-theme='dark'] .desktop-topbar button:hover {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: var(--color-primary-soft);
+  border-color: var(--color-primary-border);
 }
 
 .desktop-topbar__left {

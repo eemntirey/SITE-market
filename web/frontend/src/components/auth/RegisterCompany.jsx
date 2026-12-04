@@ -1,5 +1,5 @@
 // src/components/auth/RegisterCompany.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
@@ -7,7 +7,6 @@ import { motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../../contexts/AuthContext';
-import { plansService } from '../../services/api';
 import AuthLeftPanel from './AuthLeftPanel';
 import './Auth.css';
 
@@ -16,18 +15,6 @@ const EyeIcon = ({ visible }) => (
     ? <i className="ti ti-eye-off" aria-hidden="true" />
     : <i className="ti ti-eye" aria-hidden="true" />
 );
-
-const formatPlanPrice = (plan) => {
-  if (plan.prix === 0 || plan.prix === null || plan.prix === undefined) {
-    return 'Gratuit';
-  }
-  return `${Number(plan.prix).toLocaleString('fr-FR')} Ar`;
-};
-
-const formatPlanDuration = (plan) => {
-  if (plan.duree_jours === -1) return 'durée illimitée';
-  return `${plan.duree_jours} jours`;
-};
 
 const registerSchema = yup.object().shape({
   nom_entreprise: yup.string().required('Le nom de l\'entreprise est requis'),
@@ -45,7 +32,6 @@ const registerSchema = yup.object().shape({
   confirmPassword: yup
     .string()
     .oneOf([yup.ref('password'), null], 'Les mots de passe doivent correspondre'),
-  plan: yup.string().default('gratuit'),
   acceptTerms: yup.boolean().oneOf([true], 'Vous devez accepter les conditions'),
 });
 
@@ -53,35 +39,8 @@ const RegisterCompany = () => {
   const navigate = useNavigate();
   const { register: registerAuth, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [plans, setPlans] = useState([]);
-  const [plansLoading, setPlansLoading] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadPlans = async () => {
-      try {
-        const response = await plansService.getPublicPlans();
-        if (!cancelled) {
-          const list = response?.data?.plans || response?.plans || [];
-          setPlans(list);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          toast.error("Impossible de charger les plans. Réessayez plus tard.");
-        }
-      } finally {
-        if (!cancelled) {
-          setPlansLoading(false);
-        }
-      }
-    };
-    loadPlans();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const {
     register,
@@ -90,7 +49,7 @@ const RegisterCompany = () => {
     formState: { errors },
   } = useForm({
     resolver: yupResolver(registerSchema),
-    defaultValues: { plan: 'gratuit' },
+    defaultValues: {},
   });
 
   const password = watch('password');
@@ -132,14 +91,13 @@ const RegisterCompany = () => {
       ville: data.ville,
       code_postal: data.code_postal,
       pays: data.pays || 'Madagascar',
-      plan: 'gratuit',
     };
 
     const result = await registerAuth(payload);
 
     if (result && result.success) {
       toast.success('Entreprise créée avec succès !');
-      const redirectTo = '/subscription';
+      const redirectTo = '/dashboard';
       navigate(redirectTo);
     }
   };
@@ -179,8 +137,7 @@ const RegisterCompany = () => {
               </p>
               <h2 id="register-company-form-title">Inscription entreprise / grossiste</h2>
               <p>
-                Finalisez votre inscription : renseignez vos coordonnées, choisissez
-                votre plan d'abonnement. Le paiement finalise l'accès opérationnel.
+                Renseignez les coordonnées de votre entreprise pour activer son accès libre à toutes les fonctionnalités.
               </p>
             </div>
 
@@ -350,23 +307,6 @@ const RegisterCompany = () => {
                   {errors.code_postal.message}
                 </span>
               )}
-            </div>
-          </div>
-
-          <div className="auth-login__field">
-            <label>Plan d'abonnement</label>
-            <div className="register-plan-card">
-              <div className="register-plan-card__header">
-                <span className="register-plan-card__tag">
-                  <i className="ti ti-gift" aria-hidden="true" /> Inclus à l'inscription
-                </span>
-                <span className="register-plan-card__price">0 Ar</span>
-              </div>
-              <h4 className="register-plan-card__title">Plan Gratuit (30 jours inclus)</h4>
-              <p className="register-plan-card__desc">
-                Accès complet aux modules standards pour démarrer (3 collaborateurs, 50 produits, 100 clients).
-                Le passage aux plans <strong>Pro</strong> ou <strong>Entreprise</strong> se fait après inscription avec paiement sécurisé depuis votre espace Abonnement.
-              </p>
             </div>
           </div>
 

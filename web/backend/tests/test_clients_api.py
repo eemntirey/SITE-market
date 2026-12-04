@@ -172,7 +172,7 @@ class TestClientAPI:
             )
         assert response.status_code == 401
 
-    def test_create_client_plan_limit_reached(self, app, auth_headers, tenant):
+    def test_create_client_beyond_plan_limit(self, app, auth_headers, tenant):
         with app.app_context():
             for i in range(tenant.max_clients):
                 client = Client(
@@ -191,9 +191,7 @@ class TestClientAPI:
                 },
                 headers=auth_headers
             )
-        assert response.status_code == 403
-        data = response.get_json()
-        assert data['message'] == 'Limite de clients atteinte pour votre abonnement actuel.'
+        assert response.status_code == 201, response.get_json()
 
     def test_list_clients_tenant_isolation(self, app, tenant):
         with app.app_context():

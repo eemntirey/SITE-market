@@ -9,9 +9,7 @@ from app.models.admin_device import AdminDevice
 from app import db
 from datetime import datetime
 from app.security.auth import hash_password, _validate_password, verify_password as _verify_password, invalidate_user_tokens
-from app.security.plan_limits import check_plan_limits, is_admin_limit_reached, is_employee_limit_reached, is_unlimited, _get_limits
 from app.security.tenant import tenant_required, get_current_tenant_id
-from app.security.roles import can_manage_role
 from app.security.permissions import permission_required, permission_required_all
 from app.utils.audit import log_audit
 from app.models.audit_log import TypeActionAudit
@@ -102,11 +100,7 @@ class UserList(Resource):
         current_tenant_id = get_current_tenant_id()
         if current_tenant_id is not None:
             query = query.filter(Utilisateur.tenant_id == current_tenant_id)
-            query = query.filter(
-                Utilisateur.role.in_([
-                    Role.USER, Role.SALES, Role.STOCK, Role.ACCOUNTANT, Role.RH, Role.MANAGER
-                ])
-            )
+            query = query.filter(Utilisateur.role != Role.SUPER_ADMIN)
         else:
             query = query.filter(
                 Utilisateur.role.in_([Role.ADMIN, Role.SUPER_ADMIN])
@@ -131,7 +125,6 @@ class UserList(Resource):
         return {'users': [u.to_dict() for u in users]}, 200
 
     @permission_required_all('user.create')
-    @check_plan_limits('utilisateurs')
     @tenant_required
     def post(self):
         err, status = _require_admin()
@@ -169,20 +162,6 @@ class UserList(Resource):
         role = _coerce_role(data.get('role', 'user'))
         if role == Role.SUPER_ADMIN and not _is_global_admin():
             return {'message': 'Seul un super administrateur peut creer un compte super_admin'}, 403
-        if not _is_global_admin() and not can_manage_role(g.current_user.role, role):
-            return {'message': 'Vous ne pouvez pas creer un utilisateur avec un role superieur ou egal au votre'}, 403
-        if role == Role.ADMIN and not _is_global_admin():
-            tenant_id = get_current_tenant_id()
-            if tenant_id:
-                tenant = db.session.get(Tenant, tenant_id)
-                if tenant and is_admin_limit_reached(tenant):
-                    return {'message': 'Limite d\'administrateurs atteinte pour votre abonnement actuel.'}, 403
-        if role in (Role.USER, Role.SALES, Role.STOCK, Role.ACCOUNTANT, Role.RH, Role.MANAGER) and not _is_global_admin():
-            tenant_id = get_current_tenant_id()
-            if tenant_id:
-                tenant = db.session.get(Tenant, tenant_id)
-                if tenant and is_employee_limit_reached(tenant):
-                    return {'message': 'Limite d\'employés atteinte pour votre abonnement actuel.'}, 403
         tenant_id = data.get('tenant_id')
         current_tenant_id = get_current_tenant_id()
         if current_tenant_id is not None:
@@ -299,6 +278,8 @@ class UserItem(Resource):
         if user.is_super_admin and not _is_global_admin():
             return {'message': 'Seul un super administrateur peut modifier un compte super_admin'}, 403
         data = request.get_json() or {}
+        if data.get('password') and user.id != get_jwt_identity():
+            return {'message': 'Seul l\'utilisateur concerne peut modifier son mot de passe'}, 403
         old_role = user.role
         for key in _ALLOWED_USER_FIELDS:
             if key not in data:
@@ -308,25 +289,6 @@ class UserItem(Resource):
                 coerced = _coerce_role(value)
                 if coerced == Role.SUPER_ADMIN and not _is_global_admin():
                     return {'message': 'Seul un super administrateur peut assigner le role super_admin'}, 403
-                if coerced in (Role.ADMIN, Role.SUPER_ADMIN) and user.tenant_id:
-                    tenant = db.session.get(Tenant, user.tenant_id)
-                    if tenant and is_admin_limit_reached(tenant):
-                        return {'message': 'Limite d\'administrateurs atteinte pour votre abonnement actuel.'}, 403
-                if coerced in (Role.USER, Role.SALES, Role.STOCK, Role.ACCOUNTANT, Role.RH, Role.MANAGER) and user.tenant_id:
-                    tenant = db.session.get(Tenant, user.tenant_id)
-                    if tenant:
-                        current_employees = Utilisateur.query.filter(
-                            Utilisateur.tenant_id == user.tenant_id,
-                            Utilisateur.role.in_([Role.USER, Role.SALES, Role.STOCK, Role.ACCOUNTANT, Role.RH, Role.MANAGER]),
-                            Utilisateur.is_active == True,
-                            Utilisateur.id != user.id,
-                        ).count()
-                        limits = _get_limits(tenant)
-                        employee_limit = limits.get('max_employees')
-                        if not is_unlimited(employee_limit) and current_employees >= employee_limit:
-                            return {'message': 'Limite d\'employés atteinte pour votre abonnement actuel.'}, 403
-                if not _is_global_admin() and not can_manage_role(g.current_user.role, coerced):
-                    return {'message': 'Vous ne pouvez pas assigner un role superieur ou egal au votre'}, 403
                 value = coerced
             elif key == 'statut':
                 value = _coerce_statut(value)

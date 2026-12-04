@@ -41,12 +41,15 @@
 }
 
 .desktop-sidebar__brand-mark {
+  display: grid;
+  min-width: 36px;
+  height: 36px;
+  place-items: center;
   background: var(--color-primary);
-  color: var(--color-onyx);
+  color: var(--color-text-on-primary);
   font-weight: 800;
   font-size: 13px;
-  padding: 4px 8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   letter-spacing: 0.04em;
 }
 
@@ -169,11 +172,11 @@
 
 .desktop-sidebar__item.is-active {
   background: var(--color-primary);
-  color: var(--color-onyx);
+  color: var(--color-text-on-primary);
 }
 
 .desktop-sidebar__item.is-active i {
-  color: var(--color-onyx);
+  color: var(--color-text-on-primary);
 }
 
 .desktop-sidebar__label {

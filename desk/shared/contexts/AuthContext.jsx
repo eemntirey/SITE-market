@@ -3,9 +3,9 @@
 // Contexte d'authentification unique pour web et desktop.
 // Le build web importe ce fichier depuis shared/, le build desktop aussi.
 
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import React, { createContext, useState, useContext, useEffect } from 'react';
 import { toast } from 'react-toastify';
-import { authService, subscriptionService } from '../services/api';
+import { authService } from '../services/api';
 import { authStorage, AUTH_KEYS } from '../storage/authStorage';
 import { runMigration } from '../utils/migrateLocalStorage';
 import { getDeviceId } from '../utils/deviceId';
@@ -27,14 +27,12 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
     const [tenant, setTenant] = useState(null);
     const [loading, setLoading] = useState(true);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
-    const [subscription, setSubscription] = useState(null);
 
     useEffect(() => {
         const handleForcedLogout = () => {
             setUser(null);
             setTenant(null);
             setIsAuthenticated(false);
-            setSubscription(null);
         };
 
         window.addEventListener('auth:logout', handleForcedLogout);
@@ -48,7 +46,6 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
         const token = authStorage.getAccessToken();
         const userData = authStorage.getUser();
         const tenantData = authStorage.getTenant();
-        const subscriptionData = authStorage.getSubscription();
 
         if (token && userData) {
             try {
@@ -58,21 +55,15 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
                 if (tenantData) {
                     setTenant(tenantData);
                 }
-
-                if (subscriptionData) {
-                    setSubscription(subscriptionData);
-                }
             } catch (error) {
                 authStorage.clear();
                 setUser(null);
                 setTenant(null);
-                setSubscription(null);
                 setIsAuthenticated(false);
             }
         } else {
             setUser(null);
             setTenant(null);
-            setSubscription(null);
             setIsAuthenticated(false);
         }
 
@@ -129,10 +120,6 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
 
             setUser(userData);
             setIsAuthenticated(true);
-
-            if (fetchSubscriptionOnInit && (tenantData || userData?.tenant_id)) {
-                await fetchSubscriptionStatus();
-            }
 
             toast.success('Compte créé avec succès !');
 
@@ -199,10 +186,6 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
 
             const redirectPath = getRedirectPath(userData);
 
-            if (fetchSubscriptionOnInit && (tenantData || userData?.tenant_id)) {
-                await fetchSubscriptionStatus();
-            }
-
             toast.success('Connexion réussie !');
 
             return {
@@ -227,7 +210,6 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
 
             setUser(null);
             setTenant(null);
-            setSubscription(null);
             setIsAuthenticated(false);
 
             return {
@@ -251,61 +233,9 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
 
         setUser(null);
         setTenant(null);
-        setSubscription(null);
         setIsAuthenticated(false);
 
         toast.info('Déconnexion réussie');
-    };
-
-    const fetchSubscriptionStatus = useCallback(async () => {
-        if (fetchSubscriptionStatus._inflight) {
-            return fetchSubscriptionStatus._inflight;
-        }
-        const inflight = (async () => {
-            try {
-                const response = await subscriptionService.getMonAbonnement();
-                const sub = response.data?.abonnement || null;
-                console.log('[AuthContext] fetchSubscriptionStatus', sub);
-                setSubscription(sub);
-                if (sub) {
-                    authStorage.setSubscription(sub);
-                } else {
-                    authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
-                }
-            } catch (err) {
-                console.error('[AuthContext] fetchSubscriptionStatus error', err);
-                setSubscription(null);
-                authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
-            }
-        })();
-        fetchSubscriptionStatus._inflight = inflight;
-        try {
-            await inflight;
-        } finally {
-            fetchSubscriptionStatus._inflight = null;
-        }
-    }, []);
-
-    useEffect(() => {
-        if (isAuthenticated && fetchSubscriptionOnInit) {
-            const t = setTimeout(() => {
-                fetchSubscriptionStatus();
-            }, 50);
-            return () => clearTimeout(t);
-        }
-    }, [isAuthenticated, fetchSubscriptionStatus, fetchSubscriptionOnInit]);
-
-    const getAllowedModules = () => {
-        if (!subscription) {
-            return null;
-        }
-        if (Array.isArray(subscription.modules)) {
-            return subscription.modules;
-        }
-        if (typeof subscription.modules === 'string') {
-            return subscription.modules.split(',').map(m => m.trim()).filter(Boolean);
-        }
-        return null;
     };
 
     const hasPermission = (permission) => {
@@ -331,16 +261,12 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
         setTenant,
         loading,
         isAuthenticated,
-        subscription,
-        setSubscription,
         login,
         register,
         logout,
         hasPermission,
         hasRole,
         getRedirectPath,
-        fetchSubscriptionStatus,
-        getAllowedModules,
     };
 
     return (

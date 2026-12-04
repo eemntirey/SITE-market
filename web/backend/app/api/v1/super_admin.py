@@ -828,45 +828,6 @@ class ExtendSubscription(Resource):
         }, 200
 
 
-@ns.route('/subscriptions')
-class SuperAdminSubscriptions(Resource):
-    @jwt_required()
-    def get(self):
-        err = _ensure_super_admin()
-        if err:
-            return err
-
-        page = request.args.get('page', 1, type=int)
-        per_page = request.args.get('per_page', 20, type=int)
-        statut = request.args.get('statut')
-        plan = request.args.get('plan')
-
-        from app.services.abonnement_service import AbonnementService
-        items, total = AbonnementService.get_all_subscriptions(
-            tenant_id=None, page=page, per_page=per_page,
-            statut=statut, plan=plan,
-        )
-
-        subs_data = []
-        for sub in items:
-            sub_dict = sub.to_dict()
-            tenant = db.session.get(Tenant, sub.tenant_id)
-            sub_dict['tenant'] = {
-                'id': tenant.id,
-                'nom': tenant.nom,
-                'slug': tenant.slug,
-            } if tenant else None
-            subs_data.append(sub_dict)
-
-        return {
-            'abonnements': subs_data,
-            'total': total,
-            'page': page,
-            'per_page': per_page,
-            'pages': (total + per_page - 1) // per_page,
-        }, 200
-
-
 # ==========================================================
 # 💰 PAIEMENTS & REVENUS (lecture seule, SUPER_ADMIN uniquement)
 #

@@ -5,7 +5,7 @@
 
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
-import { authService, subscriptionService } from '../services/api';
+import { authService } from '../services/api';
 import { authStorage, AUTH_KEYS } from '../storage/authStorage';
 import { runMigration } from '../utils/migrateLocalStorage';
 
@@ -47,7 +47,6 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
         const token = authStorage.getAccessToken();
         const userData = authStorage.getUser();
         const tenantData = authStorage.getTenant();
-        const subscriptionData = authStorage.getSubscription();
 
         if (token && userData) {
             try {
@@ -58,9 +57,7 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
                     setTenant(tenantData);
                 }
 
-                if (subscriptionData) {
-                    setSubscription(subscriptionData);
-                }
+                authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
             } catch (error) {
                 authStorage.clear();
                 setUser(null);
@@ -254,51 +251,26 @@ export const AuthProvider = ({ children, fetchSubscriptionOnInit = true }) => {
     };
 
     const fetchSubscriptionStatus = useCallback(async () => {
-        try {
-            const response = await subscriptionService.getMonAbonnement();
-            const sub = response.data?.abonnement || null;
-            console.log('[AuthContext] fetchSubscriptionStatus', sub);
-            setSubscription(sub);
-            if (sub) {
-                authStorage.setSubscription(sub);
-            } else {
-                authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
-            }
-        } catch (err) {
-            console.error('[AuthContext] fetchSubscriptionStatus error', err);
-            setSubscription(null);
-            authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
-        }
+        setSubscription(null);
+        authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
+        return null;
     }, []);
 
-    useEffect(() => {
-        if (isAuthenticated && fetchSubscriptionOnInit) {
-            fetchSubscriptionStatus();
-        }
-    }, [isAuthenticated, fetchSubscriptionStatus, fetchSubscriptionOnInit]);
-
     const getAllowedModules = () => {
-        if (!subscription) {
-            console.log('[AuthContext] getAllowedModules -> null (no subscription)');
-            return null;
-        }
-        if (Array.isArray(subscription.modules)) {
-            console.log('[AuthContext] getAllowedModules -> array', subscription.modules);
-            return subscription.modules;
-        }
-        if (typeof subscription.modules === 'string') {
-            const mods = subscription.modules.split(',').map(m => m.trim()).filter(Boolean);
-            console.log('[AuthContext] getAllowedModules -> string', mods);
-            return mods;
-        }
-        console.log('[AuthContext] getAllowedModules -> null (no modules field)');
         return null;
     };
 
     const hasPermission = (permission) => {
-        if (!user || !user.permissions) {
+        if (!user) {
             return false;
         }
+        if ((user.role || '').toLowerCase() === 'super_admin') {
+            return true;
+        }
+        if ((user.tenant_id || user.tenant?.id) && permission !== 'super_admin.access') {
+            return true;
+        }
+        if (!user.permissions) return false;
 
         return user.permissions.includes(permission);
     };

@@ -250,11 +250,6 @@ const DesktopSidebar = ({
                 <i className="ti ti-user" aria-hidden="true" /> Profil
               </Link>
             )}
-            {isAdminPrincipal && (
-              <Link to="/subscription" className="desktop-sidebar__menu-item" role="menuitem" onClick={() => setProfileOpen(false)}>
-                <i className="ti ti-credit-card" aria-hidden="true" /> Abonnement
-              </Link>
-            )}
             <ThemeToggle
               enabled={darkMode}
               onChange={onToggleDarkMode}

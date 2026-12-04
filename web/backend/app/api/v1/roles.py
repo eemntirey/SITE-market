@@ -47,7 +47,7 @@ def _ensure_admin():
     user = _current_user()
     if not user:
         return {'message': 'Utilisateur non trouve'}, 401
-    if not (user.is_super_admin or user.is_admin):
+    if not (user.is_super_admin or user.is_admin or user.tenant_id is not None):
         return {'message': 'Acces administrateur requis'}, 403
     return None
 
@@ -195,6 +195,8 @@ class RoleResource(Resource):
         user = _current_user()
         if not is_super_admin(user.role) and _is_super_admin_role(role):
             return {'message': 'Role non trouve'}, 404
+        if not is_super_admin(user.role) and role.tenant_id is None:
+            return {'message': 'Les roles systeme ne peuvent pas etre modifies'}, 403
         if not is_super_admin(user.role) and role.tenant_id is not None and role.tenant_id != user.tenant_id:
             return {'message': 'Role introuvable'}, 404
         return role.to_dict(), 200
@@ -210,6 +212,8 @@ class RoleResource(Resource):
         user = _current_user()
         if not is_super_admin(user.role) and _is_super_admin_role(role):
             return {'message': 'Role non trouve'}, 404
+        if not is_super_admin(user.role) and role.tenant_id is None:
+            return {'message': 'Les roles systeme ne peuvent pas etre modifies'}, 403
         if not is_super_admin(user.role) and role.tenant_id is not None and role.tenant_id != user.tenant_id:
             return {'message': 'Role introuvable'}, 404
         data = request.get_json() or {}
@@ -273,6 +277,8 @@ class RolePermissionList(Resource):
         user = _current_user()
         if not is_super_admin(user.role) and _is_super_admin_role(role):
             return {'message': 'Role ou permission introuvable'}, 404
+        if not is_super_admin(user.role) and role.tenant_id is None:
+            return {'message': 'Les roles systeme ne peuvent pas etre modifies'}, 403
         if not is_super_admin(user.role) and role.tenant_id is not None and role.tenant_id != user.tenant_id:
             return {'message': 'Role ou permission introuvable'}, 404
         if perm in role.permissions:
@@ -296,6 +302,8 @@ class RolePermissionResource(Resource):
         user = _current_user()
         if not is_super_admin(user.role) and _is_super_admin_role(role):
             return {'message': 'Role ou permission introuvable'}, 404
+        if not is_super_admin(user.role) and role.tenant_id is None:
+            return {'message': 'Les roles systeme ne peuvent pas etre modifies'}, 403
         if not is_super_admin(user.role) and role.tenant_id is not None and role.tenant_id != user.tenant_id:
             return {'message': 'Role ou permission introuvable'}, 404
         if perm in role.permissions:

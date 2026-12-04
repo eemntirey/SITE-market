@@ -1,15 +1,14 @@
 """Endpoints de configuration Papi pour le tenant courant.
 
-Permet à l'administrateur principal d'un tenant de :
+Permet aux utilisateurs d'un tenant de :
 - Consulter le statut de sa configuration Papi (sans exposer la clé).
 - Mettre à jour / supprimer ses clés Papi (clé API, secret webhook,
   environnement).
 - Tester la connectivité avec Papi.
 - Activer / désactiver la vitrine publique.
 
-Sécurité : ``tenant_required`` + filtre ``is_principal_admin`` pour
-s'assurer qu'un simple manager ne peut pas modifier ces paramètres
-critiques.
+Sécurité : ``tenant_required`` conserve l'isolation des paramètres entre
+tenants.
 """
 
 from flask import request, current_app
@@ -34,12 +33,16 @@ from app.services.tenant_papi_service import (
 
 ns = Namespace(
     'tenant_papi',
-    description='Configuration Papi marchand du tenant (admin principal)',
+    description='Configuration Papi marchand du tenant',
 )
 
 
 def _is_principal_admin(user: Utilisateur, tenant: Tenant) -> bool:
-    """Vérifie que l'utilisateur est bien l'admin principal du tenant."""
+    """Vérifie que l'utilisateur est bien l'admin principal du tenant.
+
+    Les identifiants Papi et le toggle vitrine sont des paramètres sensibles :
+    un simple utilisateur du tenant ne doit pas pouvoir les modifier.
+    """
     if not user or not tenant:
         return False
     role = user.role.value if hasattr(user.role, 'value') else user.role

@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useAuth } from '../contexts/AuthContext';
-import { authService, clientService, dashboardService, productService, saleService, subscriptionService } from '../services/api';
+import { authService, clientService, dashboardService, productService, saleService } from '../services/api';
 import {
   buildChartGeometry,
   buildPreviousPeriodTotal,
@@ -428,8 +428,6 @@ const Dashboard = () => {
   const [loading, setLoading] = useState(true);
   const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState(null);
-  const [subscription, setSubscription] = useState(null);
-  const [subscriptionLoading, setSubscriptionLoading] = useState(true);
 
   const fetchDashboardData = useCallback(async () => {
     if (!user) return;
@@ -501,26 +499,6 @@ const Dashboard = () => {
     }
   }, [user]);
 
-  const fetchSubscription = useCallback(async () => {
-    if (!user) return;
-
-    try {
-      setSubscriptionLoading(true);
-      const response = await subscriptionService.getMonAbonnement();
-      const sub = response.data?.abonnement || response.data || null;
-      setSubscription(sub);
-    } catch (err) {
-      console.error('Error fetching subscription:', err);
-      setSubscription(null);
-    } finally {
-      setSubscriptionLoading(false);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    fetchSubscription();
-  }, [fetchSubscription]);
-
   useEffect(() => {
     fetchDashboardData();
   }, [fetchDashboardData]);
@@ -540,11 +518,6 @@ const Dashboard = () => {
   const periodEnd = dashboardState.evolution[dashboardState.evolution.length - 1]?.dateKey;
   const periodLabel = formatDateRange(periodStart, periodEnd);
   const periodCaption = formatMonthYear(periodEnd);
-
-  const formatDate = (dateStr) => {
-    if (!dateStr) return '-';
-    return new Date(dateStr).toLocaleDateString('mg-MG');
-  };
 
   const handleLogout = () => {
     logout();
@@ -632,69 +605,24 @@ const Dashboard = () => {
             </div>
           )}
 
-          {!subscriptionLoading && subscription && (
-            <motion.section 
+          <motion.section
               className="dashboard-panel dashboard-subscription-widget"
               initial={shouldReduceMotion ? false : 'hidden'}
               animate="visible"
               variants={fadeUp}
               transition={{ duration: 0.35 }}
-              aria-label="Statut de l'abonnement"
+              aria-label="Accès libre"
             >
               <div className="dashboard-subscription-widget__header">
                 <div>
-                  <p className="dashboard-overline dashboard-overline--dark">Abonnement</p>
-                  <h2>{subscription.plan || 'Votre abonnement'}</h2>
-                </div>
-                <span className={`badge badge-${['ACTIF', 'ACTIVE', 'actif'].includes(subscription.statut) ? 'success' : 'warning'}`}>
-                  {subscription.statut || 'INCONNU'}
-                </span>
-              </div>
-              <div className="dashboard-subscription-widget__details">
-                <div>
-                  <p className="dashboard-subscription-widget__label">Date de fin</p>
-                  <p className="dashboard-subscription-widget__value">{formatDate(subscription.date_fin)}</p>
-                </div>
-                {subscription.montant && (
-                  <div>
-                    <p className="dashboard-subscription-widget__label">Montant</p>
-                    <p className="dashboard-subscription-widget__value">{Number(subscription.montant).toFixed(2)} Ar</p>
-                  </div>
-                )}
-              </div>
-              {(subscription.statut === 'EXPIRE' || subscription.statut === 'expire' || subscription.statut === 'EN_ATTENTE' || subscription.statut === 'en_attente') && (
-                <div className="dashboard-subscription-widget__actions">
-                  <Link to="/subscription" className="btn-primary">
-                    {subscription.statut === 'EXPIRE' || subscription.statut === 'expire' ? 'Renouveler' : 'Payer maintenant'}
-                  </Link>
-                </div>
-              )}
-            </motion.section>
-          )}
-
-          {!subscriptionLoading && !subscription && (
-            <motion.section 
-              className="dashboard-panel dashboard-subscription-widget dashboard-subscription-widget--alert"
-              initial={shouldReduceMotion ? false : 'hidden'}
-              animate="visible"
-              variants={fadeUp}
-              transition={{ duration: 0.35 }}
-              aria-label="Alerte abonnement"
-            >
-              <div className="dashboard-subscription-widget__header">
-                <div>
-                  <p className="dashboard-overline dashboard-overline--dark">Abonnement requis</p>
-                  <h2>Aucun abonnement actif</h2>
+                  <p className="dashboard-overline dashboard-overline--dark">Accès libre</p>
+                  <h2>Aucun abonnement requis</h2>
                 </div>
               </div>
               <p style={{ color: 'var(--color-text-secondary)', marginBottom: '16px' }}>
-                Souscrivez à un plan pour accéder à tous les modules opérationnels.
+                Tous les modules et fonctionnalités sont accessibles sans limite d'abonnement.
               </p>
-              <Link to="/subscription" className="btn-primary">
-                S'abonner
-              </Link>
             </motion.section>
-          )}
 
           <section className="dashboard-overview" aria-label="Vue synthétique">
             <RevenueHero

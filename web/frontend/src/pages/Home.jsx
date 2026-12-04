@@ -5,6 +5,7 @@ import { toast } from 'react-toastify';
 import { publicCatalogueService, authService } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
+import MarketplaceHome from './MarketplaceHome';
 import './Pages.css';
 
 const getNotifKind = (notif) => {
@@ -92,7 +93,7 @@ const Home = () => {
   const role = (user?.role || '').toLowerCase();
 
   useEffect(() => {
-    fetchProducts();
+    if (isAuthenticated) fetchProducts();
     if (isUser && isAuthenticated) {
       fetchNotifications();
     }
@@ -205,6 +206,10 @@ const Home = () => {
       return haystack.includes(q);
     });
   }, [products, searchQuery]);
+
+  if (!isAuthenticated) {
+    return <MarketplaceHome />;
+  }
 
   return (
     <div className="home-page">

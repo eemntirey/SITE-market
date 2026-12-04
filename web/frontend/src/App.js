@@ -1,5 +1,5 @@
 // src/App.js
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -46,7 +46,6 @@ import SuperAdminProfile from './pages/SuperAdminProfile';
 import Profile from './pages/Profile';
 import Cart from './pages/Cart';
 import ProductDetail from './pages/ProductDetail';
-import Subscription from './pages/Subscription';
 import PaymentSettings from './pages/PaymentSettings';
 import Catalogue from './pages/Catalogue';
 import Suivi from './pages/Suivi';
@@ -71,9 +70,7 @@ const roleFallbackForPath = (pathname) => {
   return Array.isArray(item?.roleFallback) ? item.roleFallback : null;
 };
 
-// Écran d'accès refusé explicite (audit P1 ordre 3) : remplace toute
-// redirection silencieuse vers /dashboard par un message 403 exploitable
-// (permission manquante + module du plan). Aucune donnée n'est exposée.
+// Écran d'accès refusé explicite : aucune donnée n'est exposée.
 const AccessDenied = ({ pathname }) => {
   const { t } = useTranslation();
   const required = PATH_PERMISSION_MAP[pathname] || [];
@@ -88,14 +85,13 @@ const AccessDenied = ({ pathname }) => {
             'accessDenied.body',
             { path: pathname, module: module || '—', permissions: required.join(', ') || '—' },
             `La page ${pathname} nécessite ${
-              module ? `le module « ${module} » de votre abonnement` : 'une autorisation'
+              module ? `le module « ${module} »` : 'une autorisation'
             }${required.length ? ` et la permission (${required.join(', ')})` : ''}. ` +
-              `Contactez votre administrateur ou changez d'abonnement. Aucune redirection silencieuse n'a eu lieu.`
+              `Contactez votre administrateur. Aucune redirection silencieuse n'a eu lieu.`
           )}
         </p>
         <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '12px' }}>
           <a className="btn-primary" href="/dashboard">Retour au tableau de bord</a>
-          <a className="btn-secondary" href="/subscription">Voir mon abonnement</a>
         </div>
       </div>
     </div>
@@ -108,8 +104,6 @@ const ProtectedRoute = ({ children }) => {
     loading,
     user,
     mustChangePassword,
-    subscription,
-    subscriptionLoading,
     getAllowedModules,
     hasAnyPermission,
     hasPermission,
@@ -139,21 +133,16 @@ const ProtectedRoute = ({ children }) => {
   if (role === 'user' && !user?.tenant_id) {
     return <Navigate to="/" replace />;
   }
+  if (location.pathname === '/permissions' && !['admin', 'super_admin'].includes(role)) {
+    return <AccessDenied pathname={location.pathname} />;
+  }
 
   const isSuperAdmin = role === 'super_admin';
   if (isSuperAdmin) {
     return children;
   }
 
-  const isSubscriptionPage = location.pathname === '/subscription';
-  const hasActiveSubscription = subscription &&
-    (subscription.statut === 'actif' || subscription.statut === 'ACTIF' || subscription.statut === 'ACTIVE');
-
   const isAdminPath = ADMIN_PATHS.includes(location.pathname);
-
-  if (!isAdminPath && !isSubscriptionPage && !subscriptionLoading && !hasActiveSubscription) {
-    return <Navigate to="/subscription" replace />;
-  }
 
   // Garde de permission explicite : acces direct par URL (cas 7 RBAC).
   // Source unique : shared/utils/navPermissions.js::canAccessRoute.
@@ -179,51 +168,8 @@ const ProtectedRoute = ({ children }) => {
   return children;
 };
 
-// Modale « limite de plan » — libellés traduits via i18n (design inchangé).
-const PlanLimitModal = ({ message, onClose }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2>{t('planLimit.title')}</h2>
-          <button onClick={onClose} className="btn-close">×</button>
-        </div>
-        <div className="modal-body">
-          <p>{message}</p>
-        </div>
-        <div className="modal-footer">
-          <button
-            type="button"
-            onClick={() => { onClose(); window.location.href = '/subscription'; }}
-            className="btn-primary"
-          >
-            {t('planLimit.change')}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-secondary"
-          >
-            {t('planLimit.close')}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 function App() {
   // useRealtimeSync();
-  const [planLimitModal, setPlanLimitModal] = useState({ open: false, message: '' });
-
-  useEffect(() => {
-    const handler = (e) => {
-      setPlanLimitModal({ open: true, message: e.detail?.message || 'Limite du plan atteinte' });
-    };
-    window.addEventListener('plan-limit-reached', handler);
-    return () => window.removeEventListener('plan-limit-reached', handler);
-  }, []);
 
   return (
     <LanguageProvider>
@@ -260,7 +206,7 @@ function App() {
                   <Route path="payments" element={<Payments />} />
                   <Route path="ai" element={<AI />} />
                   <Route path="documentation" element={<Documentation />} />
-                  <Route path="subscription" element={<Subscription />} />
+                  <Route path="subscription" element={<Navigate to="/dashboard" replace />} />
                   <Route path="payment-settings" element={<PaymentSettings />} />
                   <Route path="delivery" element={<Delivery />} />
                   <Route path="hr" element={<HR />} />
@@ -301,12 +247,6 @@ function App() {
                 theme="light"
               />
 
-              {planLimitModal.open && (
-                <PlanLimitModal
-                  message={planLimitModal.message}
-                  onClose={() => setPlanLimitModal({ open: false, message: '' })}
-                />
-              )}
             </div>
           </BrowserRouter>
         </CartProvider>

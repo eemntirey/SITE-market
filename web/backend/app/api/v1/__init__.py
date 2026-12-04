@@ -10,7 +10,6 @@ from . import ventes
 from . import ai
 from . import public
 from . import tenants
-from . import abonnements
 from . import documents
 from . import livraisons
 from . import rh

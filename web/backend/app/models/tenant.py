@@ -98,6 +98,11 @@ class Tenant(BaseModel):
         db.ForeignKey('utilisateurs.id', use_alter=True, name='tenants_admin_principal_id_fkey'),
         nullable=True
     )
+    admin_principal = db.relationship(
+        'Utilisateur',
+        foreign_keys=[admin_principal_id],
+        lazy='selectin'
+    )
 
     # Traçabilité (surcharge des colonnes de BaseModel) : override nécessaire
     # pour casser le cycle de dépendances circulaires tenants <-> utilisateurs
@@ -212,49 +217,21 @@ class Tenant(BaseModel):
             ),
         }
 
-        if include_subscription:
-            from app.models.abonnement import Abonnement, StatutAbonnement
-            from datetime import datetime
-            now = datetime.utcnow()
-            abonnement = Abonnement.query.filter(
-                Abonnement.tenant_id == self.id,
-                Abonnement.is_active == True
-            ).order_by(Abonnement.created_at.desc()).first()
-            if abonnement:
-                data['abonnement'] = abonnement.to_dict()
-                data['abonnement']['statut'] = (
-                    abonnement.statut.value
-                    if hasattr(abonnement.statut, 'value')
-                    else abonnement.statut
-                )
-                data['abonnement']['date_debut'] = (
-                    abonnement.date_debut.isoformat()
-                    if abonnement.date_debut
-                    else None
-                )
-                data['abonnement']['date_fin'] = (
-                    abonnement.date_fin.isoformat()
-                    if abonnement.date_fin
-                    else None
-                )
-            else:
-                data['abonnement'] = None
-
-            if self.admin_principal_id:
-                admin = db.session.get(Utilisateur, self.admin_principal_id)
-                if admin:
-                    data['admin_principal'] = {
-                        'id': admin.id,
-                        'username': admin.username,
-                        'email': admin.email,
-                        'nom': admin.nom,
-                        'prenom': admin.prenom,
-                        'role': admin.role.value if hasattr(admin.role, 'value') else admin.role,
-                    }
-                else:
-                    data['admin_principal'] = None
+        if self.admin_principal_id:
+            admin = self.admin_principal
+            if admin:
+                data['admin_principal'] = {
+                    'id': admin.id,
+                    'username': admin.username,
+                    'email': admin.email,
+                    'nom': admin.nom,
+                    'prenom': admin.prenom,
+                    'role': admin.role.value if hasattr(admin.role, 'value') else admin.role,
+                }
             else:
                 data['admin_principal'] = None
+        else:
+            data['admin_principal'] = None
 
         return data
 

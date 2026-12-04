@@ -5,7 +5,7 @@
 
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { toast } from 'react-toastify';
-import api, { authService, subscriptionService } from '../services/api';
+import api, { authService } from '../services/api';
 import { authStorage, AUTH_KEYS } from '../storage/authStorage';
 import { runMigration } from '../utils/migrateLocalStorage';
 import { getDeviceId } from '../utils/deviceId';
@@ -53,7 +53,6 @@ export function AuthProvider({ children, fetchSubscriptionOnInit = true }) {
         const token = authStorage.getAccessToken();
         const userData = authStorage.getUser();
         const tenantData = authStorage.getTenant();
-        const subscriptionData = authStorage.getSubscription();
 
         // A1 : web — restaurer la session depuis les données utilisateur même
         // sans token en localStorage (les tokens sont en cookies HttpOnly).
@@ -71,11 +70,7 @@ export function AuthProvider({ children, fetchSubscriptionOnInit = true }) {
                     setTenant(tenantData);
                 }
 
-                if (subscriptionData) {
-                    setSubscription(subscriptionData);
-                } else if (fetchSubscriptionOnInit) {
-                    setSubscriptionLoading(true);
-                }
+                authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
             } catch (error) {
                 authStorage.clear();
                 setUser(null);
@@ -299,69 +294,29 @@ export function AuthProvider({ children, fetchSubscriptionOnInit = true }) {
     };
 
     const fetchSubscriptionStatus = useCallback(async () => {
-        if (fetchSubscriptionStatus._inflight) {
-            return fetchSubscriptionStatus._inflight;
-        }
-        const inflight = (async () => {
-            try {
-                const response = await subscriptionService.getMonAbonnement();
-                const sub = response.data?.abonnement || null;
-                const active = response.data?.subscription_active !== undefined ? Boolean(response.data.subscription_active) : true;
-                console.log('[AuthContext] fetchSubscriptionStatus', sub, active);
-                setSubscription(sub);
-                setSubscriptionActive(active);
-                if (sub) {
-                    authStorage.setSubscription(sub);
-                } else {
-                    authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
-                }
-            } catch (err) {
-                const status = err.response?.status;
-                // Ne pas déconnecter sur erreur serveur (500), garder l'abonnement existant
-                if (status && status >= 500) {
-                    console.warn('[AuthContext] fetchSubscriptionStatus server error, keeping cached subscription:', status);
-                    return;
-                }
-                console.error('[AuthContext] fetchSubscriptionStatus error', err);
-                setSubscription(null);
-                authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
-            }
-    })();
-    fetchSubscriptionStatus._inflight = inflight;
-    try {
-        await inflight;
-    } finally {
-        fetchSubscriptionStatus._inflight = null;
+        setSubscription(null);
+        setSubscriptionActive(true);
         setSubscriptionLoading(false);
-    }
-}, []);
-
-    useEffect(() => {
-        if (isAuthenticated && fetchSubscriptionOnInit && (user?.tenant_id || user?.tenant?.id)) {
-            const t = setTimeout(() => {
-                fetchSubscriptionStatus();
-            }, 50);
-            return () => clearTimeout(t);
-        }
-    }, [isAuthenticated, fetchSubscriptionStatus, fetchSubscriptionOnInit, user]);
+        authStorage.remove(AUTH_KEYS.SUBSCRIPTION);
+        return null;
+    }, []);
 
     const getAllowedModules = () => {
-        if (!subscription) {
-            return null;
-        }
-        if (Array.isArray(subscription.modules)) {
-            return subscription.modules;
-        }
-        if (typeof subscription.modules === 'string') {
-            return subscription.modules.split(',').map(m => m.trim()).filter(Boolean);
-        }
+        // Les abonnements ne restreignent plus les modules accessibles.
         return null;
     };
 
     const hasPermission = (permission) => {
-        if (!user || !user.permissions) {
+        if (!user) {
             return false;
         }
+        if ((user.role || '').toLowerCase() === 'super_admin') {
+            return true;
+        }
+        if ((user.tenant_id || user.tenant?.id) && permission !== 'super_admin.access') {
+            return true;
+        }
+        if (!user.permissions) return false;
 
         // Wildcard globale : un role personnalise peut recevoir ['*'].
         // Meme semantique que le backend (app/security/roles.py::has_permission) :
@@ -408,18 +363,8 @@ export function AuthProvider({ children, fetchSubscriptionOnInit = true }) {
      * (via la subscription). null = pas d'info (subscription pas chargee
      * ou super_admin) -> autorise.
      */
-    const isModuleEnabled = (moduleName) => {
-        if (!moduleName) {
-            return true;
-        }
-        if (!subscription) {
-            return true;
-        }
-        const modules = getAllowedModules();
-        if (modules === null) {
-            return true;
-        }
-        return modules.includes(moduleName);
+    const isModuleEnabled = () => {
+        return true;
     };
 
     const hasRole = (role) => {

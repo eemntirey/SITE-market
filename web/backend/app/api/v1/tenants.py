@@ -121,12 +121,6 @@ class TenantList(Resource):
             db.session.add(tenant)
             db.session.flush()
 
-            from app.services.abonnement_service import AbonnementService
-            AbonnementService.create_abonnement({
-                'tenant_id': tenant.id,
-                'plan': plan,
-            })
-
             db.session.commit()
         except IntegrityError:
             db.session.rollback()

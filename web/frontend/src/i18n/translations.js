@@ -20,7 +20,7 @@ export const translations = {
   fr: {
     // --- Accès refusé explicite (P1-3 : jamais de redirection silencieuse) ---
     'accessDenied.title': 'Module non accessible',
-    'accessDenied.body': 'La page {path} nécessite {module} et la permission ({permissions}). Contactez votre administrateur ou changez d\u2019abonnement. Aucune redirection silencieuse n\u2019a eu lieu.',
+    'accessDenied.body': 'La page {path} nécessite {module} et la permission ({permissions}). Contactez votre administrateur. Aucune redirection silencieuse n\u2019a eu lieu.',
     // --- Commun ---
     'common.language': 'Langue',
     'common.home': 'Accueil',
@@ -123,7 +123,7 @@ export const translations = {
   mg: {
     // --- Accès refusé explicite (P1-3 : jamais de redirection silencieuse) ---
     'accessDenied.title': 'Tsy afaka miditra',
-    'accessDenied.body': 'Ny pejy {path} dia mitaky {module} sy ny alalana ({permissions}). Mifandraisa amin\u2019ny mpitantana na ovay ny abonema. Tsy nisy famerenana mangina.',
+    'accessDenied.body': 'Ny pejy {path} dia mitaky {module} sy ny alalana ({permissions}). Mifandraisa amin\u2019ny mpitantana. Tsy nisy famerenana mangina.',
     // --- Commun ---
     'common.language': 'Fiteny',
     'common.home': 'Fandraisana',

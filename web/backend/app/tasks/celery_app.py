@@ -8,9 +8,7 @@
 #   celery -A app.tasks worker --loglevel=info   # exécution
 #   celery -A app.tasks beat   --loglevel=info   # planification
 #
-# Sans Celery/Redis (dev), les mêmes traitements restent appelables
-# directement : `python -c "from app.tasks.subscription_scheduler import
-# run_subscription_reminders; print(run_subscription_reminders())"`.
+# Sans Celery/Redis (dev), les traitements restent appelables directement.
 
 import logging
 import os
@@ -54,8 +52,7 @@ celery.conf.update(
     timezone=TIMEZONE,
     enable_utc=True,
     # Une tâche n'est acquittée qu'après exécution : pas de perte si le
-    # worker redémarre (les traitements sont idempotents par construction :
-    # rappels espacés de 3 jours, downgrade conditionné au statut courant).
+    # worker redémarre.
     task_acks_late=True,
     broker_connection_retry_on_startup=True,
     worker_max_tasks_per_child=200,
@@ -93,35 +90,11 @@ celery.Task = FlaskContextTask
 
 # Planification quotidienne (heure locale Indian/Antananarivo).
 celery.conf.beat_schedule = {
-    'subscriptions-rappels': {
-        'task': 'subscriptions.rappels',
-        'schedule': crontab(hour=6, minute=0),
-    },
-    'subscriptions-expiration': {
-        'task': 'subscriptions.expiration',
-        'schedule': crontab(hour=6, minute=15),
-    },
     'sauvegarde-base': {
         'task': 'backups.base',
         'schedule': crontab(hour=2, minute=0),
     },
 }
-
-
-@celery.task(name='subscriptions.rappels')
-def task_subscription_reminders():
-    """Rappels de fin de période de grâce (plan pro)."""
-    from app.tasks.subscription_scheduler import run_subscription_reminders
-
-    return run_subscription_reminders()
-
-
-@celery.task(name='subscriptions.expiration')
-def task_subscription_expiration():
-    """Bascule au plan gratuit après expiration de la période de grâce."""
-    from app.tasks.subscription_scheduler import run_subscription_expiration_check
-
-    return run_subscription_expiration_check()
 
 
 @celery.task(name='backups.base')

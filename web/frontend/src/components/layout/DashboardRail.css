@@ -47,7 +47,8 @@
   place-items: center;
   border: 1px solid var(--color-primary);
   background: var(--color-primary);
-  color: var(--color-onyx);
+  color: var(--color-text-on-primary);
+  border-radius: var(--radius-md);
   font-family: var(--font-heading);
   font-size: 12px;
   font-weight: 800;
@@ -131,6 +132,7 @@
   width: 48px;
   height: 44px;
   place-items: center;
+  border-radius: var(--radius-md);
   color: var(--sidebar-fg-subtle);
   text-decoration: none;
   transition: color 180ms ease, background-color 180ms ease;
@@ -147,6 +149,15 @@
 
 .dashboard-rail__item:hover,
 .dashboard-rail__item.is-active {
+  color: var(--color-primary);
+}
+
+.dashboard-rail__item:hover {
+  background: var(--sidebar-hover-bg);
+}
+
+.dashboard-rail__item.is-active {
+  background: var(--color-primary-soft);
   color: var(--color-primary);
 }
 

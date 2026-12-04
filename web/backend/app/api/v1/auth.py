@@ -23,7 +23,6 @@ from app.models.utilisateur import Utilisateur, Role, StatutUtilisateur, StatutA
 from app.models.tenant import Tenant, StatutTenant
 from app.security.roles import is_super_admin
 from app.security.plans import check_tenant_limit
-from app.services.abonnement_service import AbonnementService
 from app.services.modele_seed_service import seed_modeles_systeme
 from app.utils.audit import log_audit
 from app.models.audit_log import TypeActionAudit
@@ -141,7 +140,7 @@ class AuthMe(Resource):
         if user.tenant_id:
             tenant = db.session.get(Tenant, user.tenant_id)
 
-        tenant_data = tenant.to_dict(include_subscription=True) if tenant else None
+        tenant_data = tenant.to_dict() if tenant else None
 
         return {
             'user': user.to_dict(),
@@ -332,11 +331,6 @@ class AuthRegister(Resource):
                 tenant.admin_principal_id = user.id
                 db.session.add(tenant)
                 db.session.flush()
-
-                AbonnementService.create_abonnement({
-                    'tenant_id': tenant.id,
-                    'plan': plan,
-                })
 
                 seed_modeles_systeme(tenant.id)
 
